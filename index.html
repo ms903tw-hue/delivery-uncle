@@ -284,6 +284,10 @@ body.title #titleBtnsTop .hudBtn{position:static}
 #rotate{z-index:90;background:#0b1020;flex-direction:column;text-align:center}
 #rotate .ph{font-size:60px;animation:rot 1.6s ease-in-out infinite}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+.overReviewBox{margin:10px 0 8px;padding:8px 10px;border-radius:10px;border:1.5px dashed #cbd5e1;background:rgba(255,251,235,0.92);color:#1e293b;text-align:left;font-size:12.5px;line-height:1.45}
+.overReviewHd{display:flex;align-items:center;justify-content:space-between;font-weight:900;font-size:11.5px;color:#b45309;margin-bottom:4px}
+.overTitleTag{display:inline-block;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#451a03;font-size:11px;font-weight:900}
+.overReviewItem{margin-top:3px;font-weight:700;color:#334155}
 </style>
 </head>
 <body class="title">
@@ -424,8 +428,9 @@ body.title #titleBtnsTop .hudBtn{position:static}
   <h2>⏸ 暫停中</h2>
   <p>休息一下，訂單計時已暫停。</p>
   <div style="display:flex;gap:8px;justify-content:center;margin:6px 0 10px;flex-wrap:wrap">
-    <button class="btn" id="pauseVibBtn" style="padding:6px 14px;font-size:13px;width:auto">📳 震動：開啟</button>
-    <button class="btn" id="pauseMuteBtn" style="padding:6px 14px;font-size:13px;width:auto">🔊 聲音：開啟</button>
+    <button class="btn" id="pauseVibBtn" style="padding:6px 12px;font-size:13px;width:auto">📳 震動：開啟</button>
+    <button class="btn" id="pauseBgmBtn" style="padding:6px 12px;font-size:13px;width:auto">🎵 音樂：開啟</button>
+    <button class="btn" id="pauseSfxBtn" style="padding:6px 12px;font-size:13px;width:auto">🔊 音效：開啟</button>
   </div>
   <div style="font-size:12px;color:#64748b;margin-bottom:8px;">版本 <span class="verTap" style="cursor:pointer;color:#38bdf8;font-weight:bold;">v1.5.0</span></div>
   <button class="btn primary" id="resumeBtn">▶ 繼續</button>
@@ -529,6 +534,13 @@ body.title #titleBtnsTop .hudBtn{position:static}
     <div class="stat"><div class="v" id="stCombo">0</div><div class="k">最高連擊</div></div>
     <div class="stat"><div class="v" id="stDog">0</div><div class="k">定住野狗</div></div>
     <div class="stat"><div class="v" id="stTime">0s</div><div class="k">跑單時間</div></div>
+  </div>
+  <div class="overReviewBox" id="overReviewBox" style="display:none">
+    <div class="overReviewHd">
+      <span>💬 顧客最新評價</span>
+      <span class="overTitleTag" id="overTitleBadge">🛵 新手騎士</span>
+    </div>
+    <div id="overReviewList"></div>
   </div>
   <div class="overActions">
     <button class="btn green" id="nextStageBtn" style="display:none">➡ 挑戰下一關</button>
@@ -639,6 +651,14 @@ function resize(){
 /* ===================== 音效與音樂（Web Audio 即時合成，無外部檔案） ===================== */
 const Snd={ctx:null,master:null,sfx:null,music:null,noiseBuf:null,seq:null,nextT:0,step:0,lastSiren:0,lastAmb:0};
 let muted=store.get('dug_muted',false);
+let bgmMuted=store.get('dug_bgm_muted',false);
+let sfxMuted=store.get('dug_sfx_muted',false);
+
+function syncAudioGains(){
+  if(Snd.master) Snd.master.gain.value=muted?0:0.95;
+  if(Snd.sfx) Snd.sfx.gain.value=sfxMuted?0:0.9;
+  if(Snd.music) Snd.music.gain.value=bgmMuted?0:(typeof G!=='undefined'&&G.state==='pause'?0.2:0.65);
+}
 
 function unlockAudio(){
   if(!Snd.ctx){
@@ -656,6 +676,7 @@ function unlockAudio(){
     Snd.music=Snd.ctx.createGain();
     Snd.music.gain.value=0.65;
     Snd.music.connect(Snd.master);
+    syncAudioGains();
 
     const len=Snd.ctx.sampleRate*0.5, buf=Snd.ctx.createBuffer(1,len,Snd.ctx.sampleRate), d=buf.getChannelData(0);
     for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
@@ -1085,7 +1106,8 @@ function getBgmTheme(){
 
 function bpm(){
   const base=getBgmTheme().bpm;
-  return G.state==='play'?Math.min(138, base+(level-1)*2.5):base-2;
+  const fBoost=(typeof feverT!=='undefined'&&feverT>0)?14:0;
+  return G.state==='play'?Math.min(152, base+(level-1)*2.5+fBoost):base-2;
 }
 
 function startMusic(){
@@ -1100,7 +1122,7 @@ function stopMusic(){
 
 function scheduleMusic(){
   const c=Snd.ctx;
-  if(!c) return;
+  if(!c||document.hidden) return;
   if(Snd.nextT<c.currentTime) Snd.nextT=c.currentTime+0.02;
   while(Snd.nextT<c.currentTime+0.16){
     playStep(Snd.step, Snd.nextT);
@@ -1110,7 +1132,7 @@ function scheduleMusic(){
 }
 
 function playStep(i,t){
-  if(muted) return;
+  if(muted||bgmMuted) return;
   const d=Snd.music, th=getBgmTheme();
   const bar=(i>>3)%4, s=i%8;
   const chord=th.chords[bar];
@@ -1164,15 +1186,37 @@ function playStep(i,t){
     if(th.melHarm) tone(midi(note+th.melHarm), th.melDur*0.75, {type:'sine', vol:th.melVol*0.35, t, dest:d});
   }
 }
-function setMuted(m){
-  muted=m; store.set('dug_muted',m);
-  const icon=m?'🔇':'🔊';
-  const text=m?'關閉':'開啟';
-  const mb=$('muteBtn'), mbt=$('muteBtnTitle'), pmb=$('pauseMuteBtn');
+function updateAudioUI(){
+  const allOff=muted||(bgmMuted&&sfxMuted);
+  const icon=allOff?'🔇':'🔊';
+  const text=allOff?'關閉':'開啟';
+  const mb=$('muteBtn'), mbt=$('muteBtnTitle'), pbb=$('pauseBgmBtn'), psb=$('pauseSfxBtn');
   if(mb){ mb.textContent=icon; mb.title='聲音：'+text; }
   if(mbt){ mbt.textContent=icon; mbt.title='聲音：'+text; }
-  if(pmb){ pmb.textContent=icon+' 聲音：'+text; }
-  if(Snd.master) Snd.master.gain.value=m?0:0.9;
+  const bgmOn=!muted&&!bgmMuted, sfxOn=!muted&&!sfxMuted;
+  if(pbb){ pbb.textContent=(bgmOn?'🎵 音樂：開啟':'🔇 音樂：關閉'); }
+  if(psb){ psb.textContent=(sfxOn?'🔊 音效：開啟':'🔇 音效：關閉'); }
+}
+function setMuted(m){
+  muted=m; store.set('dug_muted',m);
+  if(!m && bgmMuted && sfxMuted){
+    bgmMuted=false; sfxMuted=false;
+    store.set('dug_bgm_muted',false); store.set('dug_sfx_muted',false);
+  }
+  updateAudioUI();
+  syncAudioGains();
+}
+function setBgmMuted(m){
+  bgmMuted=!!m; store.set('dug_bgm_muted',bgmMuted);
+  if(!bgmMuted && muted){ muted=false; store.set('dug_muted',false); }
+  updateAudioUI();
+  syncAudioGains();
+}
+function setSfxMuted(m){
+  sfxMuted=!!m; store.set('dug_sfx_muted',sfxMuted);
+  if(!sfxMuted && muted){ muted=false; store.set('dug_muted',false); }
+  updateAudioUI();
+  syncAudioGains();
 }
 
 /* ===================== 多地圖系統（12 大台灣環台景點：各自獨立路網結構＋上方全景地標＋十分天燈夜） ===================== */
@@ -1497,7 +1541,17 @@ let roadblocks=[], river=null, bridges=[], coast=null;
 let blocks=[], big=[], shops=[], customers=[], places=[];
 let windmills=[], sakuraPetals=[], skyLanterns=[], lanternPts=[], cornerTrees=[], lastLanternT=0;
 const CELL=20;
-let GW=90, GH=60, walk=new Uint8Array(90*60), prevArr=new Int32Array(90*60);
+let GW=90, GH=60, walk=new Uint8Array(90*60), prevArr=new Int32Array(90*60), bfsQ=new Int32Array(90*60);
+let _cachedIntersections=null, _cachedLTurns=null, _tlLookupMap=new Map(), _lastPathCell=-1, _lastPathTarget=null;
+const _lampGlowCanvas=(()=>{
+  const c=document.createElement('canvas'); c.width=170; c.height=170;
+  const g=c.getContext('2d');
+  const lg=g.createRadialGradient(85,85,15,85,85,85);
+  lg.addColorStop(0,'rgba(254,240,138,0.22)');
+  lg.addColorStop(1,'rgba(254,240,138,0)');
+  g.fillStyle=lg; g.beginPath(); g.arc(85,85,85,0,Math.PI*2); g.fill();
+  return c;
+})();
 
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function gaps(cs,total){const res=[];let p=0;for(const c of cs){if(c-HALF>p)res.push([p,c-HALF]);p=c+HALF;}if(p<total)res.push([p,total]);return res;}
@@ -1783,8 +1837,9 @@ function buildMap(idx){
   places=shops.concat(customers);
 
   GW=Math.round(MAP.w/CELL); GH=Math.round(MAP.h/CELL);
-  walk=new Uint8Array(GW*GH); prevArr=new Int32Array(GW*GH);
+  walk=new Uint8Array(GW*GH); prevArr=new Int32Array(GW*GH); bfsQ=new Int32Array(GW*GH);
   for(let gy=0;gy<GH;gy++) for(let gx=0;gx<GW;gx++) walk[gy*GW+gx]=onRoad(gx*CELL+CELL/2,gy*CELL+CELL/2,14)?1:0;
+  _cachedIntersections=null; _cachedLTurns=null; _lastPathCell=-1; _lastPathTarget=null;
 }
 
 /* ===================== 路線格子（BFS 找路，用來畫導航光點與計算時限） ===================== */
@@ -1799,14 +1854,14 @@ function cellOf(p){
 function bfs(a,b){
   const s=cellOf(a), t=cellOf(b);
   prevArr.fill(-1); prevArr[s]=s;
-  const q=[s]; let qi=0;
-  while(qi<q.length){
-    const c=q[qi++]; if(c===t) break;
+  let qi=0, qEnd=0; bfsQ[qEnd++]=s;
+  while(qi<qEnd){
+    const c=bfsQ[qi++]; if(c===t) break;
     const cx=c%GW, cy=(c/GW)|0;
-    if(cx>0){const n=c-1;if(walk[n]&&prevArr[n]<0){prevArr[n]=c;q.push(n);}}
-    if(cx<GW-1){const n=c+1;if(walk[n]&&prevArr[n]<0){prevArr[n]=c;q.push(n);}}
-    if(cy>0){const n=c-GW;if(walk[n]&&prevArr[n]<0){prevArr[n]=c;q.push(n);}}
-    if(cy<GH-1){const n=c+GW;if(walk[n]&&prevArr[n]<0){prevArr[n]=c;q.push(n);}}
+    if(cx>0){const n=c-1;if(walk[n]&&prevArr[n]<0){prevArr[n]=c;bfsQ[qEnd++]=n;}}
+    if(cx<GW-1){const n=c+1;if(walk[n]&&prevArr[n]<0){prevArr[n]=c;bfsQ[qEnd++]=n;}}
+    if(cy>0){const n=c-GW;if(walk[n]&&prevArr[n]<0){prevArr[n]=c;bfsQ[qEnd++]=n;}}
+    if(cy<GH-1){const n=c+GW;if(walk[n]&&prevArr[n]<0){prevArr[n]=c;bfsQ[qEnd++]=n;}}
   }
   if(prevArr[t]<0) return [];
   const path=[]; let c=t;
@@ -1904,7 +1959,7 @@ function getBaseSpeed(){
   }
   return 220 + (upg.engine||0)*12 + (char==='F'?15:0);
 }
-const life=Object.assign({orders:0,dogs:0,cleanStages:0,fragileOk:0,rainOk:0,alleyEvades:0,draftBoosts:0,perfectStops:0,noteBonusOk:0,eventsJoined:0,allCleared:0}, store.get('dug_life',{}));
+const life=Object.assign({orders:0,dogs:0,cleanStages:0,fragileOk:0,rainOk:0,alleyEvades:0,draftBoosts:0,perfectStops:0,noteBonusOk:0,eventsJoined:0,allCleared:0,fevers:0,doorDodges:0,rivalWins:0}, store.get('dug_life',{}));
 const ach=Object.assign({}, store.get('dug_ach',{}));
 const ACH_DEFS=[
   {id:'first_order',  icon:'🛵', name:'初出茅廬',     desc:'累計完成 1 筆外送訂單', reward:30,  chk:()=>life.orders>=1},
@@ -1920,6 +1975,11 @@ const ACH_DEFS=[
   {id:'perfect_stop', icon:'⭐', name:'完美甩尾入庫', desc:'急煞入庫5次', reward:100, chk:()=>(life.perfectStops||0)>=5},
   {id:'note_5',       icon:'🤫', name:'貼心五星外送', desc:'完成特殊備註5次', reward:120, chk:()=>(life.noteBonusOk||0)>=5},
   {id:'fest_5',       icon:'🎪', name:'全台祭典達人', desc:'參與特殊事件5次', reward:150, chk:()=>(life.eventsJoined||0)>=5},
+  {id:'dog_king',     icon:'🐕', name:'巷口狗王',     desc:'單局用雞腿定住 5 隻野狗', reward:150, chk:()=>stats&&stats.dogs>=5},
+  {id:'akina_rider',  icon:'🏔️', name:'秋名山外送員', desc:'單局觸發 3 次急煞入庫或尾流破風', reward:150, chk:()=>stats&&((stats.perfectStopsRun||0)+(stats.draftBoostsRun||0))>=3},
+  {id:'fever_legend', icon:'🔥', name:'爆單傳說',     desc:'啟動爆單狂熱 RUSH FEVER 1 次', reward:100, chk:()=>(life.fevers||0)>=1},
+  {id:'door_defender',icon:'🛡️', name:'三寶剋星',     desc:'累計預判或閃過路邊開車門 3 次', reward:120, chk:()=>(life.doorDodges||0)>=3},
+  {id:'rival_crusher',icon:'🏆', name:'搶單霸主',     desc:'搶贏同業勁敵奪下高薪搶手單 1 次', reward:150, chk:()=>(life.rivalWins||0)>=1},
   {id:'all_clear',    icon:'👑', name:'環台外送車神', desc:'全破12關', reward:300, chk:()=>!!life.allCleared || MAPS.every(m=>store.get('dug_clr_'+m.id,false))}
 ];
 function saveLife(){store.set('dug_life',life);}
@@ -2265,7 +2325,24 @@ let stageRedViolations=0; // 當前關卡累計闖紅燈次數（方案A：每�
 let pendingStackedOrder=null; // 順路夾單手動接單通知（方案A：點擊或按Enter接單）
 let pendingPillRect=null;     // 接單膠囊觸碰檢測區
 let lastStars=0, lastWasVip=false;
-let rainT=0, rainCooldown=22;
+let rainT=0, rainCooldown=22, thunderFlash=0;
+let feverCharge=0, feverT=0, feverTrails=[];
+let doorHazards=[], doorHazardCool=10;
+let garbageTruck=null, garbageCool=24;
+let rival=null, rivalCool=26;
+function addFever(n){
+  if(G.state!=='play' || feverT>0) return;
+  feverCharge=Math.min(100, feverCharge+n);
+  if(feverCharge>=100){
+    feverCharge=0; feverT=8.0;
+    if(stats) stats.fevers=(stats.fevers||0)+1;
+    life.fevers=(life.fevers||0)+1; saveLife();
+    sfx('turbo'); vibrate([40,30,60,30,85]);
+    showBanner('🔥 爆單狂熱 RUSH FEVER！','移速暴衝・撞車彈開無傷・分數與金幣 ×2！(8s)','#fbbf24',3.5);
+    pop(P.x,P.y-36,'🔥 爆單狂熱啟動！×2','#fde047',21);
+    checkAchievements();
+  }
+}
 const tutSeen=store.get('dug_tut_v1',{});
 let tutToast=null, tutQueue=[], tutLockT=0;
 
@@ -2433,16 +2510,25 @@ function tlStates(tl){
 }
 
 function getIntersections(){
-  const res=[];
+  if(_cachedIntersections) return _cachedIntersections;
+  const res=[], lTurns=[];
   for(const hy of HROADS) for(const vx of VROADS){
     const hs=findSegAt('h',hy,vx), vs=findSegAt('v',vx,hy);
     if(!hs || !vs || !onRoad(vx,hy,14)) continue;
     const armL=hs.x0<vx-HALF-20, armR=hs.x1>vx+HALF+20;
     const armU=vs.y0<hy-HALF-20, armD=vs.y1>hy+HALF+20;
     const arms=(armL?1:0)+(armR?1:0)+(armU?1:0)+(armD?1:0);
-    res.push({x:vx,y:hy,hs,vs,arms,armL,armR,armU,armD});
+    const it={x:vx,y:hy,hs,vs,arms,armL,armR,armU,armD};
+    res.push(it);
+    if(arms===2) lTurns.push(it);
   }
+  _cachedIntersections=res;
+  _cachedLTurns=lTurns;
   return res;
+}
+function getLTurns(){
+  if(!_cachedLTurns) getIntersections();
+  return _cachedLTurns;
 }
 
 function initTrafficSystem(){
@@ -2553,6 +2639,8 @@ function initTrafficSystem(){
       }
     }
   }
+  _tlLookupMap=new Map();
+  for(const tl of trafficLights) _tlLookupMap.set(tl.x+','+tl.y, tl);
 }
 
 // 關卡主題設定（每 3 單通關晉級，各關專屬難度與突發事件）
@@ -2599,10 +2687,14 @@ function resetGame(){
   P={x:spawnX,y:spawnY,r:getPlayerRadius(),angle:spawnAng,steer:0,fx:spawnFx,fy:spawnFy,hp:getMaxHp(),ammo:Math.min(getMaxAmmo(),2+(upg.box||0)),inv:3.5,comboShieldT:0,inAlleyTimer:0,moving:false,boost:0,stopT:0,wrongWayT:0,chaseEvadeCrossings:0,lastEvadeCrossKey:null,draftTimer:0,draftReady:false,lastSpeed:0,perfectStopT:0,vx:0,vy:0,driftCool:0}; // 開場給予 3.5 秒倒數無敵防禦與升級後雞腿／體力
   cars=[];dogs=[];shots=[];items=[];pops=[];
   level=1;strikes=0;combo=0;lastStars=0;lastWasVip=false;redCooldown=0;stageRedViolations=0;pendingStackedOrder=null;pendingPillRect=null;tutToast=null;tutQueue=[];tutLockT=0;
-  stats={score:0,delivered:0,orderStars:0,maxCombo:0,near:0,dogs:0,time:0,violations:0,coins:0};
+  stats={score:0,delivered:0,orderStars:0,maxCombo:0,near:0,dogs:0,time:0,violations:0,coins:0,fevers:0,doorDodges:0,rivalWins:0,rainDelivered:0,hits:0,policeChased:false,perfectStopsRun:0,draftBoostsRun:0,soupClean:0,drinkClean:0,keypadDone:0};
   order=null;orderDelay=0.2;countdown=3.2;shake=0;itemTimer=4;banner=null;deliveryReceipt=null;lastTick=-1;path=[];pathTimer=0;hintT=(gameMode==='story'&&curMapIdx===0)?16:7;
   recentShops=[]; recentCusts=[]; deliveryPromptActive=false; deliveryPrompt=null;
-  rainT=0; rainCooldown=rand(18,30);
+  rainT=0; rainCooldown=rand(18,30); thunderFlash=0;
+  feverCharge=0; feverT=0; feverTrails=[];
+  doorHazards=[]; doorHazardCool=rand(9,15);
+  garbageTruck=null; garbageCool=rand(18,28);
+  rival=null; rivalCool=rand(18,28);
   initStageEvent();
   initTrafficSystem();
   syncHazards();
@@ -2612,6 +2704,7 @@ function resetGame(){
   updateHornUI();
 }
 function startPoliceChase(cop, popMsg, bannerSub){
+  if(stats) stats.policeChased=true;
   cop.chasing = true;
   cop.chaseTimer = (vehicleType === 'bike') ? 9.5 : 8.5;
   cop.chasedCrossings = 0;
@@ -3569,13 +3662,13 @@ function startGame(){
 function pauseGame(){
   if(G.state!=='play') return;
   G.state='pause'; joy.id=null; showOnly('pause'); setBodyState('pause');
-  if(Snd.music) Snd.music.gain.value=0.2;
+  syncAudioGains();
 }
 function resumeGame(){
   if(G.state!=='pause') return;
   if($('rotate').classList.contains('show')) return;
   G.state='play'; showOnly(null); setBodyState('play'); lastFrame=performance.now();
-  if(Snd.music) Snd.music.gain.value=0.55;
+  syncAudioGains();
 }
 function openExitPrompt(){
   if(G.state!=='play'&&G.state!=='pause') return;
@@ -3681,6 +3774,37 @@ function showEndCard(isWin, reason){
   const stNearEl=$('stNear'); if(stNearEl) stNearEl.textContent=stats.near;
   $('stDog').textContent=stats.dogs;
   $('stTime').textContent=Math.floor(stats.time)+'s';
+  // 💬 結算收據「顧客爆笑評論」＋「最酷限定稱號」
+  const revBox=$('overReviewBox'), revList=$('overReviewList'), titleBadge=$('overTitleBadge');
+  if(revBox && revList){
+    const pool=[];
+    if(stats.soupClean>0 && (stats.hits||0)===0) pool.push('⭐⭐⭐⭐⭐「騎車比高鐵還穩，熱湯一滴都沒灑！」');
+    if(stats.policeChased && stats.delivered>0) pool.push('⭐⭐⭐⭐「餐點超燙，只是怎麼後面跟著警車？」');
+    if(stats.dogs>=3) pool.push('⭐⭐⭐⭐⭐「巷口小黑居然對你搖尾巴，必須五星！」');
+    if(stats.keypadDone>0) pool.push('⭐⭐⭐⭐⭐「按門禁密碼比我還熟，你是住我們社區嗎？」');
+    if(stats.fevers>0) pool.push('⭐⭐⭐⭐⭐「一轉眼就送到，剛剛門口是不是閃過一道金光？」');
+    if(stats.rainDelivered>0) pool.push('⭐⭐⭐⭐⭐「雷陣雨還準時送達，外送英雄必須加雞腿！」');
+    if(stats.rivalWins>0) pool.push('⭐⭐⭐⭐⭐「看你跟別家外送員飆車搶單太熱血啦！」');
+    if(stats.doorDodges>0) pool.push('⭐⭐⭐⭐⭐「剛剛路邊三寶開車門被你帥氣閃過，給滿分！」');
+    if(stats.maxCombo>=4) pool.push('⭐⭐⭐⭐⭐「傳說中的 '+stats.maxCombo+' 連擊神速外送員就是你！」');
+    if((stats.perfectStopsRun||0)+(stats.draftBoostsRun||0)>=2) pool.push('⭐⭐⭐⭐⭐「甩尾進臨停區也太帥了吧，秋名山來的？」');
+    if(!pool.length){
+      pool.push(isWin
+        ? '⭐⭐⭐⭐⭐「熱騰騰剛出爐就送到，大推這家外送員！」'
+        : '⭐⭐⭐⭐「辛苦了！休息喝杯手搖飲再出發！」');
+    }
+    const picked=shuffleArr(pool).slice(0,2);
+    revList.innerHTML=picked.map(t=>'<div class="overReviewItem">'+t+'</div>').join('');
+    if(titleBadge){
+      const titleOrder=['all_clear','rival_crusher','akina_rider','dog_king','fever_legend','door_defender','clean_stage','combo_10','combo_5','rain_5','fragile_5','first_order'];
+      let badge='🛵 街頭菜鳥騎士';
+      for(const tid of titleOrder){
+        if(ach[tid]){ const def=ACH_DEFS.find(a=>a.id===tid); if(def){ badge=def.icon+' '+def.name; break; } }
+      }
+      titleBadge.textContent=badge;
+    }
+    revBox.style.display='block';
+  }
   const bestOverEl=$('bestOver'); if(bestOverEl) bestOverEl.textContent=isEndless?store.get('dug_endless_best',0):best;
   const bestStageTxtEl=$('bestStageTxt'); if(bestStageTxtEl) bestStageTxtEl.textContent=bestStage;
   $('nextStageBtn').style.display=(isWin && gameMode==='story' && curMapIdx<MAPS.length-1)?'inline-flex':'none';
@@ -3861,7 +3985,13 @@ function newOrder(){
 
   // 先計算「當前位置 -> 取餐店家」的合理時限，取餐後再重新計算送達顧客的時限
   const t=calcOrderTime(pathLen(P,shop.door), isVip);
-  let note=pick(GENERAL_NOTES);
+  const un=getDeliveryUnlocks();
+  const availGeneral=GENERAL_NOTES.filter(n=>{
+    if(!un.floor && (n.includes('密碼') || n.includes('電梯') || n.includes('爬'))) return false;
+    if(!un.change && (n.includes('找零') || n.includes('面交'))) return false;
+    return true;
+  });
+  let note=pick(availGeneral.length ? availGeneral : GENERAL_NOTES);
   if(specialType==='drink') note=pick(DRINK_NOTES);
   else if(specialType==='soup') note=pick(SOUP_NOTES);
 
@@ -3945,14 +4075,14 @@ function buildDeliveryPrompt(note){
     return { kind:'photo', special:true, title:'📸 無接觸外送回報', question:'餐點已放在門口，需要拍照回傳證明：', opts: shuffleArr([
       { label:'📸 拍清楚餐點與門牌號碼', ok:true }, { label:'🤳 跟餐點來張帥氣自拍', ok:false }, { label:'🌫️ 晃到模糊隨便拍一張', ok:false } ]) };
   }
-  // 7. 手搖飲・吸管選擇
-  if(note.includes('大吸管') || note.includes('波霸') || note.includes('珍珠') || (order && order.specialType === 'drink' && Math.random() < 0.6)){
-    return { kind:'straw', special:true, title:'🧋 吸管配件核對', question:'顧客點了波霸手搖飲，要附上哪種吸管？', opts: shuffleArr([
+  // 7. 手搖飲・波霸／珍珠吸管選擇（僅限實際含波霸／珍珠／大吸管的飲品）
+  if(note.includes('大吸管') || note.includes('波霸') || note.includes('珍珠')){
+    return { kind:'straw', special:true, title:'🧋 吸管配件核對', question:'顧客點了波霸／珍珠飲品，要附上哪種吸管？', opts: shuffleArr([
       { label:'🧋 粗吸管（喝波霸專用）', ok:true }, { label:'🥤 細吸管（珍珠吸不起來）', ok:false }, { label:'🥄 附一根塑膠湯匙', ok:false } ]) };
   }
-  // 8. 熱湯單・防燙交付
-  if(note.includes('熱湯') || note.includes('燙') || (order && order.specialType === 'soup' && Math.random() < 0.6)){
-    return { kind:'soup', special:true, title:'🍲 熱湯防燙交付', question:'熱騰騰的湯麵送到客人門口，該怎麼交付？', opts: shuffleArr([
+  // 8. 熱湯單・防燙交付（全部湯品穩定對應）
+  if(note.includes('熱湯') || note.includes('燙') || note.includes('湯') || (order && order.specialType === 'soup')){
+    return { kind:'soup', special:true, title:'🍲 熱湯防燙交付', question:'熱騰騰的湯品餐點送到客人門口，該怎麼交付？', opts: shuffleArr([
       { label:'🤲 托住底部穩拿並提醒小心燙', ok:true }, { label:'🖐️ 單手抓提袋甩給客人', ok:false }, { label:'📦 直接放在斜斜的扶手上', ok:false } ]) };
   }
   // 9. 門口橘貓
@@ -3965,7 +4095,15 @@ function buildDeliveryPrompt(note){
     return { kind:'basket', special:true, title:'🧺 透天厝天降菜籃', question:'四樓陽台垂吊了一個綁繩子的塑膠菜籃下來：', opts: shuffleArr([
       { label:'🧺 輕放進菜籃並拉兩下拉繩打信號', ok:true }, { label:'🏀 站一樓三分球空投進籃', ok:false }, { label:'🧗 抓著繩子試圖爬上四樓', ok:false } ]) };
   }
-  // 11. 放置地點（管理室 / 門口 / 鞋櫃）
+  // 11. 樓層／按電鈴確認（優先於一般「門口」，避免「請幫按電鈴，放三樓門口」被攔截）
+  if(un.floor && (note.includes('樓') || note.includes('按電鈴'))){
+    const ans = (note.includes('爬') || note.includes('電梯')) ? 1 : 2;
+    const rawOpts = [
+      { label:'🔢 密碼核對完成', ok:ans===0 }, { label:'🪜 爬樓梯送達', ok:ans===1 }, { label:'📞 按電鈴聯繫確認', ok:ans===2 }
+    ];
+    return { kind:'floor', special:true, title:'🪜 門禁／樓層確認', question:'依照顧客備註，要怎麼送上樓？', opts: shuffleArr(rawOpts) };
+  }
+  // 12. 放置地點（管理室 / 門口 / 鞋櫃）
   if(un.place && (note.includes('管理室') || note.includes('門口') || note.includes('鞋櫃'))){
     const ans = note.includes('管理室') ? 0 : (note.includes('鞋櫃') ? 2 : 1);
     const rawOpts = [
@@ -3973,15 +4111,17 @@ function buildDeliveryPrompt(note){
     ];
     return { kind:'place', special:true, title:'📍 選擇放置地點', question:'依照顧客備註，餐點該放哪裡？', opts: shuffleArr(rawOpts) };
   }
-  // 12. 樓層確認（爬樓梯／電梯／電鈴）
-  if(un.floor && note.includes('樓')){
-    const ans = (note.includes('爬') || note.includes('電梯')) ? 1 : 2;
-    const rawOpts = [
-      { label:'🔢 密碼核對完成', ok:ans===0 }, { label:'🪜 爬樓梯送達', ok:ans===1 }, { label:'📞 電鈴聯繫確認', ok:ans===2 }
-    ];
-    return { kind:'floor', special:true, title:'🪜 門禁／樓層確認', question:'依照顧客備註，要怎麼送上樓？', opts: shuffleArr(rawOpts) };
+  // 13. 簡訊通知送達
+  if(note.includes('簡訊')){
+    return { kind:'sms', special:true, title:'📱 簡訊通知送達', question:'餐點已送達，依照顧客備註該怎麼通知？', opts: shuffleArr([
+      { label:'📱 傳送簡訊回報送達', ok:true }, { label:'🔔 連續猛按門鈴叫門', ok:false }, { label:'📢 在樓下大喊外送到了', ok:false } ]) };
   }
-  // 13. 一般備註：任選皆可
+  // 14. 純茶／奶蓋等一般手搖飲防漏交付（在「管理室」之後，不覆蓋四季春放管理室）
+  if((order && order.specialType === 'drink') || note.includes('奶蓋') || note.includes('紅茶') || note.includes('檸檬')){
+    return { kind:'drink', special:true, title:'🧋 手搖飲防漏交付', question:'手搖飲送到客人門口，要怎麼交付最妥當？', opts: shuffleArr([
+      { label:'🧋 確認杯膜完整、平穩雙手遞交', ok:true }, { label:'🤸 邊甩提袋邊遞給客人', ok:false }, { label:'🙃 倒著塞進客人手中', ok:false } ]) };
+  }
+  // 15. 一般備註：任選皆可
   return { kind:'general', special:false, title:'📦 送餐回報', question:'選擇一種方式回報送達：', opts: shuffleArr([
     { label:'📦 餐點已交顧客', ok:true }, { label:'🔔 已按鈴通知', ok:true }, { label:'📱 簡訊回報送達', ok:true } ]) };
 }
@@ -3991,6 +4131,7 @@ function openDeliveryPrompt(){
   deliveryPrompt.note = order.note || '';
   deliveryPrompt.rects = [];
   deliveryPrompt.wrongIdx = -1; deliveryPrompt.wrongT = 0; deliveryPrompt.successT = 0; deliveryPrompt.t = 0;
+  deliveryPrompt.openedAt = performance.now();
   order.deliveryPromptShown = true;
   deliveryPromptActive = true;
   joy.id = null;
@@ -4305,6 +4446,7 @@ function submitKeypadCode(){
 
   if(isMatch){
     dp.successT = 0.45;
+    if(stats) stats.keypadDone=(stats.keypadDone||0)+1;
     sfx('bell');
     sfx('pickup');
     vibrate([40, 40]);
@@ -4406,6 +4548,7 @@ function drawDeliveryPrompt(){
 }
 function hitDeliveryPrompt(clientX, clientY){
   if(!deliveryPromptActive || !deliveryPrompt) return false;
+  if(performance.now() - (deliveryPrompt.openedAt || 0) < 220) return true; // 220ms 防誤觸冷卻
   if(deliveryPrompt.kind === 'keypad'){
     return hitKeypadPrompt(clientX, clientY);
   }
@@ -4460,7 +4603,8 @@ function deliver(){
   const vipMult=order.isVip?2.5:1.0;
   const specialMult=(order.specialType==='drink' && !order.spilled)?1.7:((order.specialType==='soup' && !order.spilled)?1.6:1.0);
   const rainMult=rainT>0?1.5:1.0;
-  let pts=Math.round((100 + Math.ceil(tl)*12 + starBonus + cleanBonus) * mult * vipMult * specialMult * rainMult);
+  const feverMult=feverT>0?2.0:1.0;
+  let pts=Math.round((100 + Math.ceil(tl)*12 + starBonus + cleanBonus) * mult * vipMult * specialMult * rainMult * feverMult);
   if(order.scenarioMistakes){
     pts = Math.max(20, pts - order.scenarioMistakes * 30);
   }
@@ -4498,7 +4642,11 @@ function deliver(){
     }
   }
   const comboCoins = Math.min(10, combo * 2);
-  const totalEarnedCoins = earnedCoins + tipCoins + stageEventCoins + comboCoins;
+  const totalEarnedCoins = Math.round((earnedCoins + tipCoins + stageEventCoins + comboCoins) * feverMult);
+  if(rainT>0) stats.rainDelivered=(stats.rainDelivered||0)+1;
+  if(order.specialType==='soup' && !order.spilled) stats.soupClean=(stats.soupClean||0)+1;
+  if(order.specialType==='drink' && !order.spilled) stats.drinkClean=(stats.drinkClean||0)+1;
+  addFever(starNum===3?28:20);
 
   lastStars=starNum; lastWasVip=!!order.isVip;
   stats.score+=pts; combo++; stats.maxCombo=Math.max(stats.maxCombo,combo); stats.delivered++; stats.orderStars=(stats.orderStars||0)+starNum;
@@ -4823,6 +4971,18 @@ function pressHorn(){
   }
 
   // 1. 行人反應：附近行人聽到喇叭加快腳步避讓
+  if(doorHazards && doorHazards.length){
+    for(const dh of doorHazards){
+      if(!dh.resolved && dist(P, dh) < 195){
+        dh.resolved=true; dh.openT=0; dh.warnT=0; dh.fadeT=0.8;
+        stats.score+=30; stats.doorDodges=(stats.doorDodges||0)+1;
+        life.doorDodges=(life.doorDodges||0)+1; saveLife();
+        addFever(18); sfx('praise');
+        pop(dh.x, dh.y-28, '🛡️ 喇叭預判防禦！+30', '#4ade80', 17);
+        checkAchievements();
+      }
+    }
+  }
   if(peds && peds.length){
     for(const ped of peds){
       if(dist(P, ped) < 105){
@@ -6859,6 +7019,277 @@ function drawStageEventOverlay(now){
   }
 }
 
+const FUR_ELISE = [76,75,76,75,76,71,74,72,69,null,60,64,69,71,null,64,68,71,72,null];
+function updateStreetFunEvents(dt){
+  // 1. 🚛 台灣垃圾車（附《給愛麗絲》合成旋律＋後方追垃圾車居民）
+  if(garbageTruck){
+    const gt=garbageTruck;
+    gt.x += gt.dir * gt.spd * dt;
+    gt.chimeT -= dt;
+    const dGt = dist(P, gt);
+    if(gt.chimeT <= 0){
+      gt.chimeT = 0.24;
+      const note = FUR_ELISE[gt.noteIdx % FUR_ELISE.length];
+      gt.noteIdx++;
+      if(note !== null && dGt < 520 && !muted && !sfxMuted && Snd.ctx){
+        const vol = clamp((1 - dGt/520) * 0.14, 0.02, 0.14);
+        tone(midi(note), 0.2, {type:'triangle', vol, dest:Snd.sfx});
+      }
+    }
+    if(dGt < 42 && !devGod && !devGhost && P.inv<=0 && feverT<=0){
+      const sy = Math.sign(P.y - gt.y) || 1;
+      moveEnt(P, 0, sy*22, P.r, false);
+      if(!gt.warned){ gt.warned=true; pop(gt.x, gt.y-30, '🚛 垃圾車慢行！請繞道～', '#fde047', 15); }
+    }
+    if((gt.dir>0 && gt.x > gt.x1 + 80) || (gt.dir<0 && gt.x < gt.x0 - 80)){
+      garbageTruck = null;
+      garbageCool = rand(28, 44);
+    }
+  } else {
+    garbageCool -= dt;
+    if(garbageCool <= 0 && H_SEGS.length){
+      const seg = pick(H_SEGS.filter(s => s.x1 - s.x0 > 380)) || H_SEGS[0];
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      const laneY = seg.y + (dir > 0 ? 18 : -18);
+      garbageTruck = {
+        x: dir > 0 ? seg.x0 + 20 : seg.x1 - 20,
+        y: laneY, x0: seg.x0, x1: seg.x1, dir, spd: 54,
+        chimeT: 0.1, noteIdx: 0, warned: false
+      };
+      pop(P.x, P.y-42, '🚛 遠方響起《給愛麗絲》…垃圾車出沒！', '#fde047', 16);
+    }
+  }
+
+  // 2. 🚪 路邊三寶突開車門（閃雙黃燈預告 0.95s → 彈開車門 1.4s，按喇叭或閃開得防禦加分）
+  doorHazardCool -= dt;
+  if(doorHazardCool <= 0 && doorHazards.length < 1 && P.moving){
+    doorHazardCool = rand(11, 17);
+    const aheadX = P.x + Math.cos(P.angle) * 215;
+    const aheadY = P.y + Math.sin(P.angle) * 215;
+    let bestH = null, bestD = 999;
+    for(const s of H_SEGS){
+      if(aheadX >= s.x0 + 70 && aheadX <= s.x1 - 70){
+        const d = Math.abs(aheadY - s.y);
+        if(d < HALF + 16 && d < bestD){ bestD = d; bestH = s; }
+      }
+    }
+    if(bestH && !places.some(pl => Math.hypot(aheadX - pl.door.x, bestH.y - pl.door.y) < 95)){
+      const side = (aheadY >= bestH.y) ? 1 : -1;
+      const py = bestH.y + side * (HALF - 13);
+      doorHazards.push({
+        x: clamp(aheadX, bestH.x0 + 80, bestH.x1 - 80),
+        y: py, side, warnT: 0.95, openT: 1.45, fadeT: 0.5,
+        resolved: false, hit: false, dodged: false, color: pick(['#f8fafc','#94a3b8','#3b82f6','#ef4444'])
+      });
+    }
+  }
+  for(const dh of doorHazards){
+    if(dh.warnT > 0){
+      dh.warnT -= dt;
+    } else if(dh.openT > 0){
+      dh.openT -= dt;
+      const doorY = dh.y - dh.side * 16;
+      const dDoor = Math.hypot(P.x - dh.x, P.y - doorY);
+      if(!dh.resolved && !dh.hit && dDoor < P.r + 14){
+        dh.hit = true; dh.resolved = true;
+        if(feverT > 0 || devGod || devGhost){
+          sfx('near'); pop(dh.x, dh.y-26, '🔥 狂熱撞飛車門！+15', '#fde047', 16); stats.score += 15;
+        } else if(P.inv <= 0){
+          stats.hits = (stats.hits||0) + 1;
+          damage(12, '🚪 撞到路邊三寶開車門！');
+          sfx('hit');
+          moveEnt(P, 0, -dh.side * 24, P.r, false);
+        }
+      } else if(!dh.resolved && !dh.dodged && dDoor < 82 && Math.abs(P.x - dh.x) < 36){
+        dh.dodged = true; dh.resolved = true;
+        stats.score += 30; stats.doorDodges = (stats.doorDodges||0) + 1;
+        life.doorDodges = (life.doorDodges||0) + 1; saveLife();
+        addFever(18); sfx('near');
+        pop(P.x, P.y-30, '🛡️ 閃過三寶開車門！+30', '#4ade80', 16);
+        checkAchievements();
+      }
+    } else {
+      dh.fadeT -= dt;
+    }
+  }
+  doorHazards = doorHazards.filter(dh => dh.fadeT > 0);
+
+  // 3. 🛵 同業勁敵 AI「搶單王」（💎 限時高薪搶手單競速）
+  if(rival){
+    const rv = rival;
+    rv.t -= dt;
+    if(rv.tauntT > 0) rv.tauntT -= dt;
+    if(rv.state === 'race'){
+      const tgt = rv.shop.door;
+      if(rv.pts && rv.idx < rv.pts.length){
+        const wp = rv.pts[rv.idx];
+        const dx = wp.x - rv.x, dy = wp.y - rv.y, dl = Math.hypot(dx, dy);
+        if(dl < 12){ rv.idx++; }
+        else {
+          rv.angle = Math.atan2(dy, dx);
+          rv.x += (dx/dl) * rv.spd * dt;
+          rv.y += (dy/dl) * rv.spd * dt;
+        }
+      } else {
+        const dx = tgt.x - rv.x, dy = tgt.y - rv.y, dl = Math.hypot(dx, dy) || 1;
+        rv.angle = Math.atan2(dy, dx);
+        rv.x += (dx/dl) * rv.spd * dt;
+        rv.y += (dy/dl) * rv.spd * dt;
+      }
+      // 玩家搶先抵達 💎 店家！
+      if(dist(P, tgt) < 58){
+        rv.state = 'lost'; rv.t = 2.2;
+        rv.taunt = '「可惡！被大叔搶走了！」'; rv.tauntT = 2.2;
+        const winCoins = 60, winPts = 150;
+        stats.score += winPts; stats.rivalWins = (stats.rivalWins||0) + 1;
+        life.rivalWins = (life.rivalWins||0) + 1; saveLife();
+        addCoins(winCoins); addFever(30); sfx('cheer'); vibrate([30,25,60]);
+        pop(P.x, P.y-36, '💎 搶贏搶單王！+'+winCoins+'🪙 +'+winPts+'分', '#fde047', 20);
+        showBanner('🏆 搶單大勝！','搶在同業勁敵前拿下高薪單！+'+winCoins+'🪙','#fbbf24',3.0);
+        checkAchievements();
+      } else if(dist(rv, tgt) < 28){
+        rv.state = 'won'; rv.t = 2.0;
+        rv.taunt = '「哈哈這單我收下了！」'; rv.tauntT = 2.0;
+        pop(rv.x, rv.y-30, '😈 搶單王搶走了高薪單！', '#f472b6', 16);
+      } else if(dist(P, rv) < 130 && rv.tauntT <= 0){
+        rv.taunt = pick(['「大叔讓開啦！」','「這單我先收下囉！」','「車尾燈不錯看喔～」']);
+        rv.tauntT = 3.2;
+      }
+    } else {
+      rv.x += Math.cos(rv.angle) * rv.spd * 1.15 * dt;
+      rv.y += Math.sin(rv.angle) * rv.spd * 1.15 * dt;
+    }
+    if(rv.t <= 0){ rival = null; rivalCool = rand(30, 46); }
+  } else if((curMapIdx >= 1 || gameMode === 'endless') && shops.length >= 2){
+    rivalCool -= dt;
+    if(rivalCool <= 0){
+      const candShops = shops.filter(s => (!order || s !== order.shop) && dist(P, s.door) > 260);
+      const tgtShop = pick(candShops.length ? candShops : shops);
+      const sp = randomRoadPoint(340);
+      const raw = bfs(sp, tgtShop.door);
+      const pts = raw.filter((_,i)=>i%2===0).map(c=>({x:(c%GW)*CELL+CELL/2, y:((c/GW)|0)*CELL+CELL/2}));
+      pts.push({x:tgtShop.door.x, y:tgtShop.door.y});
+      rival = {
+        x: sp.x, y: sp.y, angle: 0, shop: tgtShop, pts, idx: 0,
+        spd: Math.min(205, getBaseSpeed() * 0.82),
+        t: 22, state: 'race', taunt: '「這筆高薪單我搶定了！」', tauntT: 3.0
+      };
+      sfx('order');
+      showBanner('🛵 同業勁敵「搶單王」現身！','搶先衝往 💎【'+tgtShop.name+'】獨吞 +60🪙 高額獎金！','#e879f9',3.6);
+    }
+  }
+}
+
+function drawStreetFunEvents(now){
+  // 1. 🚛 台灣垃圾車＋追垃圾車居民
+  if(garbageTruck){
+    const gt = garbageTruck;
+    if(inView(gt.x-120, gt.y-60, 240, 120)){
+      ctx.save();
+      ctx.translate(gt.x, gt.y);
+      if(gt.dir < 0) ctx.scale(-1, 1);
+      // 陰影
+      ctx.fillStyle='rgba(0,0,0,0.32)'; rrc(ctx,-30,-11,64,26,5); ctx.fill();
+      // 台灣經典黃色車身＋後方壓縮斗
+      ctx.fillStyle='#facc15'; rrc(ctx,-28,-13,44,24,4); ctx.fill();
+      ctx.fillStyle='#eab308'; rrc(ctx,-34,-11,10,20,3); ctx.fill();
+      ctx.fillStyle='#fef08a'; rrc(ctx,14,-12,16,22,4); ctx.fill();
+      ctx.fillStyle='#1e293b'; rrc(ctx,20,-9,7,16,2); ctx.fill();
+      // 警示閃燈
+      const blink = Math.floor(now/220)%2===0;
+      ctx.fillStyle = blink ? '#f97316' : '#7c2d12';
+      ctx.beginPath(); ctx.arc(17, 0, 3.5, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+      // 音符與標籤
+      ctx.save();
+      ctx.font='900 10.5px system-ui,sans-serif'; ctx.textAlign='center';
+      const bob = Math.sin(now*0.008)*3;
+      ctx.fillStyle='#fef08a'; ctx.fillText('🎵 給愛麗絲 🚛', gt.x, gt.y-22+bob);
+      // 後方 2 位提垃圾袋追車居民
+      for(let i=0;i<2;i++){
+        const rx = gt.x - gt.dir*(46 + i*20);
+        const ry = gt.y + (i===0?-6:7) + Math.sin(now*0.015+i*2)*2;
+        ctx.fillStyle=i===0?'#38bdf8':'#f472b6';
+        ctx.beginPath(); ctx.arc(rx, ry, 5.5, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle='#fde68a'; ctx.beginPath(); ctx.arc(rx, ry-5, 3.8, 0, Math.PI*2); ctx.fill();
+        // 垃圾袋
+        ctx.fillStyle=i===0?'#60a5fa':'#fb7185';
+        ctx.beginPath(); ctx.arc(rx+gt.dir*5, ry+2, 3.6, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // 2. 🚪 路邊三寶突開車門
+  for(const dh of doorHazards){
+    if(!inView(dh.x-60, dh.y-60, 120, 120)) continue;
+    ctx.save();
+    ctx.globalAlpha = dh.openT<=0 && dh.warnT<=0 ? clamp(dh.fadeT/0.5,0,1) : 1;
+    // 路邊臨停車
+    ctx.fillStyle='rgba(0,0,0,0.28)'; rrc(ctx, dh.x-22, dh.y-9, 44, 20, 5); ctx.fill();
+    ctx.fillStyle=dh.color; rrc(ctx, dh.x-21, dh.y-10, 42, 20, 5); ctx.fill();
+    ctx.fillStyle='#1e293b'; rrc(ctx, dh.x-10, dh.y-7, 20, 14, 3); ctx.fill();
+    // 雙黃燈閃爍
+    if(Math.floor(now/140)%2===0){
+      ctx.fillStyle='#facc15';
+      ctx.beginPath();
+      ctx.arc(dh.x-20, dh.y-8, 3, 0, Math.PI*2); ctx.arc(dh.x-20, dh.y+8, 3, 0, Math.PI*2);
+      ctx.arc(dh.x+20, dh.y-8, 3, 0, Math.PI*2); ctx.arc(dh.x+20, dh.y+8, 3, 0, Math.PI*2);
+      ctx.fill();
+    }
+    if(dh.warnT > 0){
+      ctx.font='900 10.5px system-ui,sans-serif'; ctx.textAlign='center';
+      ctx.fillStyle='rgba(153,27,27,0.92)'; rrc(ctx, dh.x-42, dh.y-dh.side*26-9, 84, 17, 6); ctx.fill();
+      ctx.fillStyle='#fef08a'; ctx.fillText('⚠️ 小心開車門', dh.x, dh.y-dh.side*26+3);
+    } else if(dh.openT > 0){
+      // 彈開的車門往車道伸出
+      ctx.strokeStyle='#ef4444'; ctx.lineWidth=4; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(dh.x+4, dh.y-dh.side*10); ctx.lineTo(dh.x-8, dh.y-dh.side*27); ctx.stroke();
+      ctx.fillStyle='rgba(239,68,68,0.28)';
+      ctx.beginPath(); ctx.arc(dh.x-2, dh.y-dh.side*18, 16, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 3. 🛵 同業勁敵 AI「搶單王」＋ 💎 高薪搶手單目標信標
+  if(rival){
+    const rv = rival;
+    if(rv.state === 'race' && rv.shop){
+      const td = rv.shop.door;
+      if(inView(td.x-60, td.y-60, 120, 120)){
+        const pulse = 1 + 0.16*Math.sin(now*0.01);
+        ctx.save();
+        ctx.strokeStyle='#e879f9'; ctx.lineWidth=3;
+        ctx.fillStyle='rgba(232,121,249,0.22)';
+        ctx.beginPath(); ctx.arc(td.x, td.y, 26*pulse, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.font='900 11.5px system-ui,sans-serif'; ctx.textAlign='center';
+        ctx.fillStyle='rgba(88,28,135,0.92)'; rrc(ctx, td.x-46, td.y-42, 92, 18, 8); ctx.fill();
+        ctx.fillStyle='#fde047'; ctx.fillText('💎 搶手單 +60🪙', td.x, td.y-30);
+        ctx.restore();
+      }
+    }
+    if(inView(rv.x-70, rv.y-70, 140, 140)){
+      ctx.save();
+      ctx.translate(rv.x, rv.y); ctx.rotate(rv.angle);
+      ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0,2,16,9,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#a21caf'; rrc(ctx,-14,-7,26,14,5); ctx.fill();
+      ctx.fillStyle='#e879f9'; rrc(ctx,-15,-6,11,12,3); ctx.fill(); // 紫色競爭保溫箱
+      ctx.fillStyle='#f0abfc'; ctx.beginPath(); ctx.arc(4,0,5.5,0,Math.PI*2); ctx.fill(); // 安全帽
+      ctx.restore();
+      ctx.save();
+      ctx.font='900 10px system-ui,sans-serif'; ctx.textAlign='center';
+      ctx.fillStyle='rgba(112,26,117,0.92)'; rrc(ctx, rv.x-28, rv.y-30, 56, 15, 6); ctx.fill();
+      ctx.fillStyle='#f5d0fe'; ctx.fillText('🛵 搶單王', rv.x, rv.y-20);
+      if(rv.tauntT > 0 && rv.taunt){
+        ctx.fillStyle='rgba(15,23,42,0.9)'; rrc(ctx, rv.x-62, rv.y-50, 124, 17, 7); ctx.fill();
+        ctx.strokeStyle='#e879f9'; ctx.lineWidth=1; ctx.stroke();
+        ctx.fillStyle='#fde047'; ctx.fillText(rv.taunt, rv.x, rv.y-39);
+      }
+      ctx.restore();
+    }
+  }
+}
+
 function update(dt){
   if(playerHornCool>0) playerHornCool-=dt;
   updateCars(dt);
@@ -6890,6 +7321,7 @@ function update(dt){
       if(stageEventTimer <= 0) triggerStageEvent();
     } else {
       updateStageEvent(dt);
+      updateStreetFunEvents(dt);
     }
   }
   stats.time+=dt;
@@ -6904,10 +7336,24 @@ function update(dt){
     if(rainCooldown<=0){
       rainCooldown=rand(24,38);
       if(Math.random()<0.65){
-        rainT=14;
-        showBanner('🌧️ 突發雨天尖峰！','小費 ×1.5 倍！路面濕滑漂移・雨胎增加抓地力＆工資！','#38bdf8', 3.8);
+        rainT=16;
+        thunderFlash=0.6;
+        noise(0.45,{vol:0.18,lp:380});
+        showBanner('⛈️ 午後雷陣雨來襲！','小費 ×1.5 倍！路面濕滑漂移・雨胎增加抓地力＆工資！','#38bdf8', 3.8);
       }
     }
+  }
+  if(thunderFlash>0) thunderFlash=Math.max(0,thunderFlash-dt*1.6);
+  if(feverT>0){
+    feverT=Math.max(0,feverT-dt);
+    if(P.moving){
+      feverTrails.push({x:P.x,y:P.y,a:P.angle,t:0.28});
+      if(feverTrails.length>12) feverTrails.shift();
+    }
+  }
+  if(feverTrails.length){
+    for(const ft of feverTrails) ft.t-=dt;
+    feverTrails=feverTrails.filter(ft=>ft.t>0);
   }
 
   // 玩家
@@ -6934,7 +7380,8 @@ function update(dt){
   const baseSp=getBaseSpeed();
   // 窄巷車速差異：單車/電輔 100% 全速，外送機車 -35% (0.65)，爆走重型電摩 -48% (0.52)
   const alleySpdMul = curAlley ? (vehicleType==='heavy' ? 0.52 : (vehicleType==='moto' ? 0.65 : 1.0)) : 1.0;
-  const curSpeed=(devSpeed?390:(P.boost>0?(baseSp+85):baseSp)) * alleySpdMul; // 能量飲料衝刺加速 +85／外掛極速 390
+  const feverSpdMul = feverT > 0 ? 1.22 : 1.0;
+  const curSpeed=(devSpeed?390:(P.boost>0?(baseSp+85):baseSp)) * alleySpdMul * feverSpdMul; // 能量飲料衝刺加速 +85／狂熱 ×1.22／外掛極速 390
 
   // 物理移動：雨天具備慣性滑行與甩尾漂移感，升級防滑雨胎可提升抓地力
   if(P.vx===undefined) P.vx=0;
@@ -7033,6 +7480,8 @@ function update(dt){
       stats.score+=35;
       addCoins(10);
       life.perfectStops=(life.perfectStops||0)+1;
+      stats.perfectStopsRun=(stats.perfectStopsRun||0)+1;
+      addFever(22);
       saveLife();
       checkAchievements();
       pop(P.x, P.y-48, '⭐ 完美急煞入庫！秒速進站！🪙+10', '#fde047', 22);
@@ -7089,6 +7538,8 @@ function update(dt){
       vibrate([40,50,100]);
       stats.score+=25;
       life.draftBoosts=(life.draftBoosts||0)+1;
+      stats.draftBoostsRun=(stats.draftBoostsRun||0)+1;
+      addFever(18);
       saveLife();
       checkAchievements();
       pop(P.x, P.y-42, '💨 破風超車彈射！極速暴走！+25分', '#38bdf8', 21);
@@ -7129,14 +7580,23 @@ function update(dt){
     const d=rectDist(P.x,P.y,carRect(c));
     if(!devGod && !devGhost && d<P.r-1){
       if(P.inv<=0 && !safeWaiting){
-        const dmg = c.type==='bike' ? 12 : (c.type==='moto' ? 18 : 25);
-        const hitMsg = c.type==='bike' ? '🚲 擦撞單車' : (c.type==='moto' ? '🛵 擦撞機車' : '💥 撞車');
-        const push = c.type==='bike' ? 28 : (c.type==='moto' ? 36 : 42);
-        damage(dmg, hitMsg);
-        if(G.state!=='play') return;
-        sfx('hit');
-        if(c.axis==='h'){const s=Math.sign(P.y-c.lane)||1; moveEnt(P,0,s*push,P.r,false);}
-        else {const s=Math.sign(P.x-c.lane)||1; moveEnt(P,s*push,0,P.r,false);}
+        if(feverT>0){
+          sfx('near');
+          stats.score+=15;
+          pop(P.x,P.y-28,'🔥 狂熱彈開！+15','#fde047',16);
+          if(c.axis==='h'){const s=Math.sign(P.y-c.lane)||1; moveEnt(P,0,s*26,P.r,false);}
+          else {const s=Math.sign(P.x-c.lane)||1; moveEnt(P,s*26,0,P.r,false);}
+        }else{
+          const dmg = c.type==='bike' ? 12 : (c.type==='moto' ? 18 : 25);
+          const hitMsg = c.type==='bike' ? '🚲 擦撞單車' : (c.type==='moto' ? '🛵 擦撞機車' : '💥 撞車');
+          const push = c.type==='bike' ? 28 : (c.type==='moto' ? 36 : 42);
+          stats.hits=(stats.hits||0)+1;
+          damage(dmg, hitMsg);
+          if(G.state!=='play') return;
+          sfx('hit');
+          if(c.axis==='h'){const s=Math.sign(P.y-c.lane)||1; moveEnt(P,0,s*push,P.r,false);}
+          else {const s=Math.sign(P.x-c.lane)||1; moveEnt(P,s*push,0,P.r,false);}
+        }
       }
       c.close=false; c.nm=true;
     }else if(d<P.r+20){
@@ -7145,6 +7605,7 @@ function update(dt){
       c.close=false; c.nm=true;
       if(!safeWaiting){
         stats.score+=10; stats.near++; sfx('near'); pop(P.x,P.y-28,'驚險閃過 +10','#7dd3fc',16);
+        addFever(12);
       }
     }
     if(d>220){c.nm=false;c.close=false;}
@@ -7237,7 +7698,7 @@ function update(dt){
       if(!onRoad(s.x,s.y,2)){s.life=0;break;}
       for(const d of dogs){
         if(d.stun<=0&&Math.hypot(d.x-s.x,d.y-s.y)<28){
-          d.stun=5; d.eat=5; d.chase=false; d.chaseDur=0; s.life=0; stats.score+=20; stats.dogs++;
+          d.stun=5; d.eat=5; d.chase=false; d.chaseDur=0; s.life=0; stats.score+=20; stats.dogs++; addFever(10);
           life.dogs=(life.dogs||0)+1; saveLife(); progressDaily('dog_3', 1); checkAchievements();
           sfx('stun'); pop(d.x,d.y-24,'🍗 定住 +20','#fde68a',16); break;
         }
@@ -7459,7 +7920,13 @@ function update(dt){
       if(pathTimer<=0){
         pathTimer=0.25;
         const curTgt = getOrderTarget();
-        if(curTgt) path=buildNavDots(P, curTgt.door);
+        if(curTgt){
+          const pCell=cellOf(P);
+          if(pCell!==_lastPathCell || curTgt!==_lastPathTarget || !path.length){
+            _lastPathCell=pCell; _lastPathTarget=curTgt;
+            path=buildNavDots(P, curTgt.door);
+          }
+        }
       }
     }
   }
@@ -8027,111 +8494,129 @@ function drawAlleys(now){
   }
 }
 
+function drawScenicTree(th,now,tx,ty,tr){
+  if(th==='kenting'){
+    const sway=Math.sin(now/600+tx)*0.08;
+    ctx.fillStyle='rgba(0,0,0,0.3)';
+    ctx.beginPath(); ctx.arc(tx+4,ty+4,tr*0.9,0,Math.PI*2); ctx.fill();
+    ctx.save(); ctx.translate(tx,ty); ctx.rotate(sway);
+    ctx.fillStyle='#16a34a';
+    for(let a=0;a<5;a++){
+      ctx.rotate(Math.PI*2/5);
+      ctx.beginPath(); ctx.ellipse(tr*0.72,0,tr*0.78,tr*0.28,0,0,Math.PI*2); ctx.fill();
+    }
+    ctx.fillStyle='#78350f'; ctx.beginPath(); ctx.arc(0,0,3.5,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  } else {
+    ctx.fillStyle='rgba(0,0,0,0.3)';
+    ctx.beginPath(); ctx.arc(tx+3,ty+4,tr,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=th==='alishan'?'#db2777':'#15803d';
+    ctx.beginPath(); ctx.arc(tx,ty,tr,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=th==='alishan'?'#f9a8d4':'#22c55e';
+    ctx.beginPath(); ctx.arc(tx-2,ty-2,tr*0.65,0,Math.PI*2); ctx.fill();
+  }
+}
+function drawDolphin(c, x, y, rot, scale = 1){
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot);
+  c.scale(scale, scale);
+  c.fillStyle = '#0284c7';
+  c.beginPath();
+  c.moveTo(18, 0);
+  c.bezierCurveTo(12, -7, -2, -9, -16, -3);
+  c.lineTo(-24, -8);
+  c.lineTo(-21, 0);
+  c.lineTo(-24, 8);
+  c.lineTo(-16, 3);
+  c.bezierCurveTo(-2, 7, 10, 6, 18, 0);
+  c.fill();
+  c.fillStyle = '#e0f2fe';
+  c.beginPath();
+  c.moveTo(14, 0);
+  c.bezierCurveTo(8, 4, -2, 5, -12, 2);
+  c.bezierCurveTo(-2, 2, 8, -1, 14, 0);
+  c.fill();
+  c.fillStyle = '#0369a1';
+  c.beginPath();
+  c.moveTo(-1, -8);
+  c.quadraticCurveTo(-3, -16, -9, -17);
+  c.quadraticCurveTo(-7, -10, -8, -6);
+  c.closePath();
+  c.fill();
+  c.beginPath();
+  c.moveTo(3, 2);
+  c.quadraticCurveTo(0, 11, -5, 12);
+  c.quadraticCurveTo(-3, 6, 1, 2);
+  c.closePath();
+  c.fill();
+  c.fillStyle = '#0f172a';
+  c.beginPath(); c.arc(11, -2, 1.3, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+function drawSeaTurtle(c, x, y, heading, swimPhase, scale = 1){
+  c.save();
+  c.translate(x, y);
+  c.rotate(heading);
+  c.scale(scale, scale);
+  const flipperAngle = Math.sin(swimPhase) * 0.38;
+  c.fillStyle = '#059669';
+  c.save();
+  c.translate(6, -6); c.rotate(-0.4 + flipperAngle);
+  c.beginPath(); c.ellipse(8, -10, 12, 4, -0.6, 0, Math.PI * 2); c.fill();
+  c.restore();
+  c.save();
+  c.translate(6, 6); c.rotate(0.4 - flipperAngle);
+  c.beginPath(); c.ellipse(8, 10, 12, 4, 0.6, 0, Math.PI * 2); c.fill();
+  c.restore();
+  c.fillStyle = '#047857';
+  c.beginPath();
+  c.ellipse(-12, -7, 6, 3, 0.4, 0, Math.PI * 2);
+  c.ellipse(-12, 7, 6, 3, -0.4, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = '#065f46';
+  c.beginPath(); c.ellipse(0, 0, 15, 11, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#10b981'; c.lineWidth = 1.2; c.stroke();
+  c.strokeStyle = '#34d399'; c.lineWidth = 0.9;
+  c.beginPath(); c.ellipse(-2, 0, 8, 5, 0, 0, Math.PI * 2); c.stroke();
+  c.beginPath();
+  c.moveTo(-2, -5); c.lineTo(-2, -11);
+  c.moveTo(-2, 5); c.lineTo(-2, 11);
+  c.moveTo(4, -3); c.lineTo(11, -6);
+  c.moveTo(4, 3); c.lineTo(11, 6);
+  c.moveTo(-8, -3); c.lineTo(-13, -5);
+  c.moveTo(-8, 3); c.lineTo(-13, 5);
+  c.stroke();
+  c.fillStyle = '#10b981';
+  c.beginPath(); c.ellipse(15, 0, 5, 3.5, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#0f172a';
+  c.beginPath(); c.arc(16, -2, 0.9, 0, Math.PI * 2); c.arc(16, 2, 0.9, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+function drawCornerFillet(roadCol, cx, cy, ox, oy, a0, a1, ccw, pX, pY){
+  const R = 22;
+  ctx.beginPath();
+  ctx.moveTo(pX, pY);
+  ctx.arc(ox, oy, R, a0, a1, ccw);
+  ctx.lineTo(cx, cy);
+  ctx.closePath();
+  ctx.fillStyle = roadCol;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(ox, oy, R + 3, a0, a1, ccw);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(ox, oy, R, a0, a1, ccw);
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+}
 function drawWorld(now){
   const th=curMap.theme||'dadaocheng';
   const pal=SCENE_PALETTES[th]||SCENE_PALETTES.dadaocheng;
   const skyH=Math.max(150,(HROADS[0]||260)-HALF-18);
-  const drawScenicTree=(tx,ty,tr)=>{
-    if(th==='kenting'){
-      const sway=Math.sin(now/600+tx)*0.08;
-      ctx.fillStyle='rgba(0,0,0,0.3)';
-      ctx.beginPath(); ctx.arc(tx+4,ty+4,tr*0.9,0,Math.PI*2); ctx.fill();
-      ctx.save(); ctx.translate(tx,ty); ctx.rotate(sway);
-      ctx.fillStyle='#16a34a';
-      for(let a=0;a<5;a++){
-        ctx.rotate(Math.PI*2/5);
-        ctx.beginPath(); ctx.ellipse(tr*0.72,0,tr*0.78,tr*0.28,0,0,Math.PI*2); ctx.fill();
-      }
-      ctx.fillStyle='#78350f'; ctx.beginPath(); ctx.arc(0,0,3.5,0,Math.PI*2); ctx.fill();
-      ctx.restore();
-    } else {
-      ctx.fillStyle='rgba(0,0,0,0.3)';
-      ctx.beginPath(); ctx.arc(tx+3,ty+4,tr,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle=th==='alishan'?'#db2777':'#15803d';
-      ctx.beginPath(); ctx.arc(tx,ty,tr,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle=th==='alishan'?'#f9a8d4':'#22c55e';
-      ctx.beginPath(); ctx.arc(tx-2,ty-2,tr*0.65,0,Math.PI*2); ctx.fill();
-    }
-  };
-
-  const drawDolphin=(c, x, y, rot, scale = 1)=>{
-    c.save();
-    c.translate(x, y);
-    c.rotate(rot);
-    c.scale(scale, scale);
-    c.fillStyle = '#0284c7';
-    c.beginPath();
-    c.moveTo(18, 0);
-    c.bezierCurveTo(12, -7, -2, -9, -16, -3);
-    c.lineTo(-24, -8);
-    c.lineTo(-21, 0);
-    c.lineTo(-24, 8);
-    c.lineTo(-16, 3);
-    c.bezierCurveTo(-2, 7, 10, 6, 18, 0);
-    c.fill();
-    c.fillStyle = '#e0f2fe';
-    c.beginPath();
-    c.moveTo(14, 0);
-    c.bezierCurveTo(8, 4, -2, 5, -12, 2);
-    c.bezierCurveTo(-2, 2, 8, -1, 14, 0);
-    c.fill();
-    c.fillStyle = '#0369a1';
-    c.beginPath();
-    c.moveTo(-1, -8);
-    c.quadraticCurveTo(-3, -16, -9, -17);
-    c.quadraticCurveTo(-7, -10, -8, -6);
-    c.closePath();
-    c.fill();
-    c.beginPath();
-    c.moveTo(3, 2);
-    c.quadraticCurveTo(0, 11, -5, 12);
-    c.quadraticCurveTo(-3, 6, 1, 2);
-    c.closePath();
-    c.fill();
-    c.fillStyle = '#0f172a';
-    c.beginPath(); c.arc(11, -2, 1.3, 0, Math.PI * 2); c.fill();
-    c.restore();
-  };
-
-  const drawSeaTurtle=(c, x, y, heading, swimPhase, scale = 1)=>{
-    c.save();
-    c.translate(x, y);
-    c.rotate(heading);
-    c.scale(scale, scale);
-    const flipperAngle = Math.sin(swimPhase) * 0.38;
-    c.fillStyle = '#059669';
-    c.save();
-    c.translate(6, -6); c.rotate(-0.4 + flipperAngle);
-    c.beginPath(); c.ellipse(8, -10, 12, 4, -0.6, 0, Math.PI * 2); c.fill();
-    c.restore();
-    c.save();
-    c.translate(6, 6); c.rotate(0.4 - flipperAngle);
-    c.beginPath(); c.ellipse(8, 10, 12, 4, 0.6, 0, Math.PI * 2); c.fill();
-    c.restore();
-    c.fillStyle = '#047857';
-    c.beginPath();
-    c.ellipse(-12, -7, 6, 3, 0.4, 0, Math.PI * 2);
-    c.ellipse(-12, 7, 6, 3, -0.4, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = '#065f46';
-    c.beginPath(); c.ellipse(0, 0, 15, 11, 0, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#10b981'; c.lineWidth = 1.2; c.stroke();
-    c.strokeStyle = '#34d399'; c.lineWidth = 0.9;
-    c.beginPath(); c.ellipse(-2, 0, 8, 5, 0, 0, Math.PI * 2); c.stroke();
-    c.beginPath();
-    c.moveTo(-2, -5); c.lineTo(-2, -11);
-    c.moveTo(-2, 5); c.lineTo(-2, 11);
-    c.moveTo(4, -3); c.lineTo(11, -6);
-    c.moveTo(4, 3); c.lineTo(11, 6);
-    c.moveTo(-8, -3); c.lineTo(-13, -5);
-    c.moveTo(-8, 3); c.lineTo(-13, 5);
-    c.stroke();
-    c.fillStyle = '#10b981';
-    c.beginPath(); c.ellipse(15, 0, 5, 3.5, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#0f172a';
-    c.beginPath(); c.arc(16, -2, 0.9, 0, Math.PI * 2); c.arc(16, 2, 0.9, 0, Math.PI * 2); c.fill();
-    c.restore();
-  };
 
   // 1. 底層世界基底（含墾丁海岸沙灘、阿里山森林鐵道背景）
   ctx.fillStyle=curMap.ground||'#0f131a'; ctx.fillRect(0,0,MAP.w,MAP.h);
@@ -8390,7 +8875,7 @@ function drawWorld(now){
         ctx.fillStyle='rgba(251,146,60,0.28)';
         ctx.beginPath(); ctx.ellipse(pl.x,pl.y,pl.rx,pl.ry,0,0,Math.PI*2); ctx.fill();
       }
-      for(const t of b.trees) drawScenicTree(t[0],t[1],t[2]);
+      for(const t of b.trees) drawScenicTree(th,now,t[0],t[1],t[2]);
     }
   }
 
@@ -8484,7 +8969,7 @@ function drawWorld(now){
 
   // 街角風景樹木（墾丁椰林 / 阿里山粉櫻樹 / 安平老榕 / 淡水河岸樹）
   for(const ct of cornerTrees){
-    if(inView(ct[0]-26,ct[1]-26,52,52)) drawScenicTree(ct[0],ct[1],ct[2]);
+    if(inView(ct[0]-26,ct[1]-26,52,52)) drawScenicTree(th,now,ct[0],ct[1],ct[2]);
   }
 
   // 3. 景點專屬路面與外緣紅線（先畫外緣路緣與紅線，再覆蓋內側瀝青讓所有 T/L/十字路口自然連通無橫切雜線）
@@ -8533,54 +9018,28 @@ function drawWorld(now){
   }
 
   // 3.1 全地圖三叉／十字／L型路口街角導圓角緣石（Curb Corner Fillet Arcs）
-  const drawCornerFillet = (cx, cy, ox, oy, a0, a1, ccw, pX, pY) => {
-    const R = 22;
-    // 圓弧瀝青路面（消除直角，呈現圓潤自然的路口轉彎弧度）
-    ctx.beginPath();
-    ctx.moveTo(pX, pY);
-    ctx.arc(ox, oy, R, a0, a1, ccw);
-    ctx.lineTo(cx, cy);
-    ctx.closePath();
-    ctx.fillStyle = pal.road;
-    ctx.fill();
-
-    // 圓弧深色路緣底石
-    ctx.beginPath();
-    ctx.arc(ox, oy, R + 3, a0, a1, ccw);
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 3.5;
-    ctx.stroke();
-
-    // 圓弧紅色禁止停車路緣標線
-    ctx.beginPath();
-    ctx.arc(ox, oy, R, a0, a1, ccw);
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-  };
-
   const R_FILLET = 22;
   for(const it of getIntersections()){
     if(!inView(it.x - HALF - 40, it.y - HALF - 40, HALF*2 + 80, HALF*2 + 80)) continue;
     // NW 街角圓弧
     if(it.armU && it.armL){
       const cx = it.x - HALF, cy = it.y - HALF;
-      drawCornerFillet(cx, cy, cx - R_FILLET, cy - R_FILLET, 0, Math.PI/2, false, cx, cy - R_FILLET);
+      drawCornerFillet(pal.road, cx, cy, cx - R_FILLET, cy - R_FILLET, 0, Math.PI/2, false, cx, cy - R_FILLET);
     }
     // NE 街角圓弧
     if(it.armU && it.armR){
       const cx = it.x + HALF, cy = it.y - HALF;
-      drawCornerFillet(cx, cy, cx + R_FILLET, cy - R_FILLET, Math.PI, Math.PI/2, true, cx, cy - R_FILLET);
+      drawCornerFillet(pal.road, cx, cy, cx + R_FILLET, cy - R_FILLET, Math.PI, Math.PI/2, true, cx, cy - R_FILLET);
     }
     // SW 街角圓弧
     if(it.armD && it.armL){
       const cx = it.x - HALF, cy = it.y + HALF;
-      drawCornerFillet(cx, cy, cx - R_FILLET, cy + R_FILLET, -Math.PI/2, 0, false, cx - R_FILLET, cy);
+      drawCornerFillet(pal.road, cx, cy, cx - R_FILLET, cy + R_FILLET, -Math.PI/2, 0, false, cx - R_FILLET, cy);
     }
     // SE 街角圓弧
     if(it.armD && it.armR){
       const cx = it.x + HALF, cy = it.y + HALF;
-      drawCornerFillet(cx, cy, cx + R_FILLET, cy + R_FILLET, -Math.PI/2, -Math.PI, true, cx + R_FILLET, cy);
+      drawCornerFillet(pal.road, cx, cy, cx + R_FILLET, cy + R_FILLET, -Math.PI/2, -Math.PI, true, cx + R_FILLET, cy);
     }
   }
 
@@ -8819,7 +9278,7 @@ function drawWorld(now){
   }
 
   // 3.3 道路直角轉角 L 彎處圓弧標線（Curved Corner Markings）
-  const lTurns = getIntersections().filter(it => it.arms === 2);
+  const lTurns = getLTurns();
   const R_LINE = Math.round(HALF * 0.52);
 
   // 四線道同向內外車道白色分隔虛線
@@ -8994,8 +9453,7 @@ function drawWorld(now){
   }
 
   // 4. 所有三叉／十字路口（斑馬線 + 黃色網狀禁停區 + 紅綠燈號誌停止線／無號誌閃黃停讓標線）
-  const tlLookup=new Map();
-  for(const tl of trafficLights) tlLookup.set(tl.x+','+tl.y, tl);
+  const tlLookup=_tlLookupMap;
   const sigCol=s=>s==='red'?'rgba(239,68,68,0.92)':(s==='yellow'?'rgba(245,158,11,0.90)':'rgba(34,197,94,0.68)');
   for(const it of getIntersections()){
     if(it.arms<3) continue;
@@ -10297,8 +10755,7 @@ function drawStreetDecor(p, now){
     }
   }
   // 9.5b 無紅綠燈次要／T字路口：角落精簡閃黃警示燈（提醒注意來車，不罰闖紅燈）
-  const tlBeaconMap=new Map();
-  for(const tl of trafficLights) tlBeaconMap.set(tl.x+','+tl.y, tl);
+  const tlBeaconMap=_tlLookupMap;
   for(const it of getIntersections()){
     if(it.arms<3 || tlBeaconMap.has(it.x+','+it.y)) continue;
     if(!inView(it.x-HALF-40,it.y-HALF-40,HALF*2+80,HALF*2+80)) continue;
@@ -10312,6 +10769,7 @@ function drawStreetDecor(p, now){
   }
   // 關卡特殊事件世界物件繪製
   drawStageEventWorld(now);
+  drawStreetFunEvents(now);
   // 飄字
   ctx.textAlign='center'; ctx.textBaseline='middle';
   for(const p of pops){
@@ -10971,9 +11429,28 @@ function renderRider(c,gender,now,moving,hasMeal,scale,boosting,lean=0,vehOverri
   c.restore();
 }
 function drawPlayer(now){
+  // 🔥 爆單狂熱殘影與金色氣場
+  if(feverTrails.length){
+    for(const ft of feverTrails){
+      ctx.save();
+      ctx.globalAlpha=clamp(ft.t/0.28,0,1)*0.42;
+      ctx.translate(ft.x,ft.y); ctx.rotate(ft.a);
+      ctx.fillStyle='#fbbf24';
+      ctx.beginPath(); ctx.ellipse(0,0,18,10,0,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+  }
   ctx.save();
   ctx.translate(P.x,P.y);
   ctx.rotate(P.angle);
+  if(feverT>0){
+    const pulse=1+0.15*Math.sin(now*0.022);
+    ctx.save();
+    ctx.strokeStyle='rgba(251,191,36,0.9)'; ctx.lineWidth=3;
+    ctx.fillStyle='rgba(254,240,138,0.18)';
+    ctx.beginPath(); ctx.arc(0,0,26*pulse,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
 
   // 技巧 2：大車尾流・破風流線光效
   if(P.draftTimer > 0 || P.draftReady){
@@ -11135,6 +11612,12 @@ function drawCharPreviews(now){
 }
 function hudPanel(x,y,w,h){ctx.fillStyle='rgba(10,15,30,.82)';rr(x,y,w,h,12);ctx.fill();ctx.strokeStyle='rgba(148,163,184,.45)';ctx.lineWidth=1.5;ctx.stroke();}
 function drawHUD(now){
+  if(thunderFlash>0){
+    ctx.save();
+    ctx.fillStyle=`rgba(224,242,254,${thunderFlash*0.45})`;
+    ctx.fillRect(0,0,W,H);
+    ctx.restore();
+  }
   if(rainT>0){
     ctx.save();
     ctx.fillStyle='rgba(15,23,42,0.16)';
@@ -11158,6 +11641,23 @@ function drawHUD(now){
 
   // 方案 A：超薄一體化頂欄（高度僅 32px，將分數/體力、訂單導航、關卡/差評整合在頂部一線）
   hudPanel(L, T, barW, barH);
+
+  // 🔥 爆單狂熱能量條（左上緊貼頂欄下方，不遮擋主視野）
+  if(G.state==='play' && (feverT>0 || feverCharge>0)){
+    const fx=L+2, fy=T+barH+5, fw=132, fh=16;
+    ctx.save();
+    ctx.fillStyle=feverT>0?'rgba(180,83,9,0.92)':'rgba(15,23,42,0.82)';
+    rrc(ctx,fx,fy,fw,fh,8); ctx.fill();
+    const ratio=feverT>0?(feverT/8.0):(feverCharge/100);
+    ctx.fillStyle=feverT>0?(Math.sin(now*0.02)>0?'#fde047':'#f97316'):'#f59e0b';
+    rrc(ctx,fx+1.5,fy+1.5,Math.max(0,(fw-3)*ratio),fh-3,6.5); ctx.fill();
+    ctx.strokeStyle=feverT>0?'#fef08a':'rgba(251,191,36,0.55)'; ctx.lineWidth=1.2;
+    rrc(ctx,fx,fy,fw,fh,8); ctx.stroke();
+    ctx.font='900 10px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle=feverT>0?'#1e1b4b':'#fef3c7';
+    ctx.fillText(feverT>0?('🔥 狂熱×2 '+feverT.toFixed(1)+'s'):('🔥 狂熱 '+Math.floor(feverCharge)+'%'), fx+fw/2, fy+fh/2+0.5);
+    ctx.restore();
+  }
 
   // 1. 左側：外送金幣 🪙 ＋ 分數 ＋ 體力條 ＋ 連擊
   let curLeft=L+8;
@@ -11686,17 +12186,12 @@ function draw(now){
   ctx.fillStyle=(gameMode==='endless'&&(level||1)>=4)?cfg.sky:curMap.sky;
   ctx.fillRect(cam.x-20,cam.y-20,(W/ZOOM)+40,(H/ZOOM)+40);
 
-  // 夜晚與黃昏時的溫暖街燈光暈
+  // 夜晚與黃昏時的溫暖街燈光暈（使用預繪快取貼圖避免每幀建立放射漸層）
   if(curMap.lamp || (gameMode==='endless'&&cfg.lamp)){
     for(const inter of getIntersections()){
       const vx=inter.x, hy=inter.y;
-      if(!onRoad(vx,hy,14)) continue;
       if(inView(vx-90,hy-90,180,180)){
-        const lg=ctx.createRadialGradient(vx,hy,15,vx,hy,85);
-        lg.addColorStop(0,'rgba(254,240,138,0.22)');
-        lg.addColorStop(1,'rgba(254,240,138,0)');
-        ctx.fillStyle=lg;
-        ctx.beginPath(); ctx.arc(vx,hy,85,0,Math.PI*2); ctx.fill();
+        ctx.drawImage(_lampGlowCanvas, vx-85, hy-85);
       }
     }
   }
@@ -11989,8 +12484,10 @@ const vb=$('vibBtn'), vbt=$('vibBtnTitle'), pvb=$('pauseVibBtn');
 if(vb) vb.addEventListener('click',toggleVib);
 if(vbt) vbt.addEventListener('click',toggleVib);
 if(pvb) pvb.addEventListener('click',toggleVib);
-const pmb=$('pauseMuteBtn');
-if(pmb) pmb.addEventListener('click',()=>{ensureAudio();setMuted(!muted);sfx('click');});
+const pbb=$('pauseBgmBtn');
+if(pbb) pbb.addEventListener('click',()=>{ensureAudio();setBgmMuted(!bgmMuted);sfx('click');});
+const psb=$('pauseSfxBtn');
+if(psb) psb.addEventListener('click',()=>{ensureAudio();setSfxMuted(!sfxMuted);if(!sfxMuted)sfx('click');});
 let hudMenuTimer=null;
 const toggleMenu=(force)=>{
   const mb=$('hudMenuBtns'); if(!mb) return;
