@@ -27,16 +27,16 @@ body.play #hudMenuWrap, body.tut #hudMenuWrap, body.pause #hudMenuWrap{display:f
 body.title #titleBtnsTop{display:flex}
 body.title #titleBtnsTop .hudBtn{position:static}
 
-#throwBtn{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;border:3px solid #fde68a;background:radial-gradient(circle at 35% 30%,#fbbf24,#b45309);color:#fff;font-weight:900;font-size:14px;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer;padding:0;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.6);transition:transform .08s}
-#throwBtn .ic{font-size:30px}
-#throwBtn.empty{filter:grayscale(1);opacity:.55}
+#throwBtn{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;border:2.5px solid #fbbf24;background:linear-gradient(160deg,rgba(30,41,59,.92),rgba(11,18,34,.95));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fde68a;font-weight:900;font-size:13.5px;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.55),0 0 14px rgba(251,191,36,.28),inset 0 1px 0 rgba(255,255,255,.18);cursor:pointer;padding:0;line-height:1.15;text-shadow:0 1px 3px rgba(0,0,0,.8);transition:transform .08s,box-shadow .15s}
+#throwBtn .ic{font-size:28px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))}
+#throwBtn.empty{filter:grayscale(1);opacity:.48;border-color:#475569;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 #throwBtn:active{transform:scale(.92)}
 
-#hornBtn{position:fixed;right:calc(122px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;border:3px solid #7dd3fc;background:radial-gradient(circle at 35% 30%,#38bdf8,#0369a1);color:#fff;font-weight:900;font-size:12px;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer;padding:0;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.6);transition:transform .08s}
-#hornBtn .ic{font-size:26px}
+#hornBtn{position:fixed;right:calc(118px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%;border:2.5px solid #38bdf8;background:linear-gradient(160deg,rgba(30,41,59,.92),rgba(11,18,34,.95));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#bae6fd;font-weight:900;font-size:12px;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.55),0 0 14px rgba(56,189,248,.26),inset 0 1px 0 rgba(255,255,255,.18);cursor:pointer;padding:0;line-height:1.15;text-shadow:0 1px 3px rgba(0,0,0,.8);transition:transform .08s,box-shadow .15s}
+#hornBtn .ic{font-size:24px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))}
 #hornBtn:active{transform:scale(.92)}
 
-#orderAcceptBtn{position:fixed;right:calc(22px + env(safe-area-inset-right));bottom:calc(122px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;border:3.5px solid #fef08a;background:radial-gradient(circle at 35% 30%,#f59e0b,#b45309);color:#fff;font-weight:900;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:25;cursor:pointer;padding:0;line-height:1.12;text-shadow:0 1px 2px rgba(0,0,0,.7);animation:orderBtnPulse .75s infinite alternate;transition:transform .08s}
+#orderAcceptBtn{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));width:82px;height:82px;border-radius:50%;border:3px solid #fde047;background:linear-gradient(160deg,rgba(120,53,15,.94),rgba(28,18,6,.96));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-weight:900;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:25;cursor:pointer;padding:0;line-height:1.12;text-shadow:0 1px 3px rgba(0,0,0,.8);animation:orderBtnPulse .75s infinite alternate;transition:transform .08s}
 #orderAcceptBtn .ic{font-size:24px}
 #orderAcceptBtn .txt{font-size:11.5px;color:#fef08a;font-weight:900}
 #orderAcceptBtn .cd{font-size:10px;color:#cbd5e1;font-weight:800}
@@ -1552,6 +1552,34 @@ const _lampGlowCanvas=(()=>{
   g.fillStyle=lg; g.beginPath(); g.arc(85,85,85,0,Math.PI*2); g.fill();
   return c;
 })();
+const _asphaltCanvas=(()=>{
+  const c=document.createElement('canvas'); c.width=96; c.height=96;
+  const g=c.getContext('2d');
+  let seed=1337;
+  const r=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
+  for(let i=0;i<260;i++){
+    const x=Math.floor(r()*96), y=Math.floor(r()*96);
+    const bright=r()>0.52;
+    g.fillStyle=bright?'rgba(255,255,255,0.032)':'rgba(0,0,0,0.065)';
+    g.fillRect(x,y,r()>0.7?2:1,r()>0.7?2:1);
+  }
+  return c;
+})();
+let _asphaltPattern=null;
+let _vignetteCanvas=null, _vignetteW=0, _vignetteH=0;
+function getVignetteCanvas(w,h){
+  if(_vignetteCanvas && _vignetteW===w && _vignetteH===h) return _vignetteCanvas;
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const g=c.getContext('2d');
+  const cx=w*0.5, cy=h*0.5, rad=Math.hypot(cx,cy);
+  const vg=g.createRadialGradient(cx,cy,rad*0.52,cx,cy,rad);
+  vg.addColorStop(0,'rgba(0,0,0,0)');
+  vg.addColorStop(0.78,'rgba(2,6,23,0.10)');
+  vg.addColorStop(1,'rgba(2,6,23,0.34)');
+  g.fillStyle=vg; g.fillRect(0,0,w,h);
+  _vignetteCanvas=c; _vignetteW=w; _vignetteH=h;
+  return c;
+}
 
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function gaps(cs,total){const res=[];let p=0;for(const c of cs){if(c-HALF>p)res.push([p,c-HALF]);p=c+HALF;}if(p<total)res.push([p,total]);return res;}
@@ -1774,12 +1802,47 @@ function buildMap(idx){
   for(const c of mergedCells){
     const {x,y,w,h,isSky,hitRiver,hitCoast}=c;
     const isCenterPlaza=(curMap.theme==='xinyi' && x>650 && x+w<1450 && y>500 && y+h<1060);
-    const b={x,y,w,h,skyStrip:isSky,isCenterPlaza,big:(!isSky && !hitRiver && !hitCoast && w>180 && h>140),win:[],trees:[],pools:[]};
+    const b={x,y,w,h,skyStrip:isSky,isCenterPlaza,big:(!isSky && !hitRiver && !hitCoast && w>180 && h>140),win:[],trees:[],pools:[],subRoofs:[],props:[]};
     if(b.big){
       b.hue=curMap.hues[(srand()*curMap.hues.length)|0];
       b.hasShed=srand()<0.5;
       b.shedCol=srand()<0.5?'#1d4ed8':'#15803d';
-      for(let wx=b.x+16;wx<b.x+b.w-16;wx+=28) for(let wy=b.y+20;wy<b.y+b.h-20;wy+=26) if(srand()<0.33) b.win.push([wx,wy]);
+      // 街區屋頂分棟立體化（依街區寬高切分多棟連棟透天／商辦屋頂與台灣在地屋頂物件）
+      if(!b.isCenterPlaza && curMap.theme!=='gaomei'){
+        const cols=b.w>360?3:(b.w>210?2:1);
+        const rows=b.h>240?2:1;
+        const pad=11, gap=8;
+        const cellW=(b.w-pad*2-gap*(cols-1))/cols;
+        const cellH=(b.h-pad*2-gap*(rows-1))/rows;
+        const thCur=curMap.theme||'dadaocheng';
+        const isTrad=(thCur==='dadaocheng'||thCur==='jiufen'||thCur==='anping'||thCur==='shifen');
+        const isMod=(thCur==='xinyi'||thCur==='kaohsiung');
+        for(let r=0;r<rows;r++){
+          for(let cl=0;cl<cols;cl++){
+            const rx=b.x+pad+cl*(cellW+gap), ry=b.y+pad+r*(cellH+gap);
+            const insetX=srand()*4, insetY=srand()*4;
+            const sw=Math.max(40, cellW-insetX*2), sh=Math.max(40, cellH-insetY*2);
+            const sx=rx+insetX, sy=ry+insetY;
+            const shade=(srand()-0.5)*0.22; // 深淺變化
+            const style=isTrad?(srand()<0.62?'pitched':'flat'):(isMod?(srand()<0.45?'glass':'penthouse'):(srand()<0.35?'pitched':'flat'));
+            const hasSkylight=!isTrad && srand()<0.42;
+            const hasWarmRoom=srand()<0.55;
+            b.subRoofs.push({x:sx,y:sy,w:sw,h:sh,shade,style,hasSkylight,hasWarmRoom,ridgeH:srand()<0.5});
+            // 屋頂台灣標配小物件：不鏽鋼水塔 / 冷氣室外機 / 鐵皮加蓋 / 頂樓綠植
+            const roll=srand();
+            if(roll<0.34){
+              b.props.push({type:'tank', x:sx+14+srand()*Math.max(8,sw-28), y:sy+14+srand()*Math.max(8,sh-28), r:6.5+srand()*2.5});
+            } else if(roll<0.66){
+              b.props.push({type:'ac', x:sx+10+srand()*Math.max(10,sw-34), y:sy+10+srand()*Math.max(10,sh-24), count:srand()<0.55?2:1});
+            } else if(roll<0.84 && sw>62 && sh>52){
+              const shW=Math.min(sw*0.48, 46), shH=Math.min(sh*0.44, 34);
+              b.props.push({type:'shed', x:sx+sw-shW-8, y:sy+8, w:shW, h:shH, col:srand()<0.5?'#1d4ed8':(srand()<0.5?'#15803d':'#991b1b')});
+            } else {
+              b.props.push({type:'garden', x:sx+10+srand()*Math.max(10,sw-34), y:sy+10+srand()*Math.max(10,sh-22)});
+            }
+          }
+        }
+      }
       if(curMap.theme==='jiufen'||curMap.theme==='dadaocheng'||curMap.theme==='shifen'){
         for(let lx=b.x+16;lx<b.x+b.w-12;lx+=28){
           lanternPts.push([lx,b.y-5],[lx,b.y+b.h+5]);
@@ -7220,35 +7283,130 @@ function drawStreetFunEvents(now){
     }
   }
 
-  // 2. 🚪 路邊三寶突開車門
+  // 2. 🚪 路邊三寶突開車門（完整俯視轎車車體＋獨立雙黃燈＋實心車門與危險扇區）
   for(const dh of doorHazards){
-    if(!inView(dh.x-60, dh.y-60, 120, 120)) continue;
+    if(!inView(dh.x-75, dh.y-75, 150, 150)) continue;
     ctx.save();
     ctx.globalAlpha = dh.openT<=0 && dh.warnT<=0 ? clamp(dh.fadeT/0.5,0,1) : 1;
-    // 路邊臨停車
-    ctx.fillStyle='rgba(0,0,0,0.28)'; rrc(ctx, dh.x-22, dh.y-9, 44, 20, 5); ctx.fill();
-    ctx.fillStyle=dh.color; rrc(ctx, dh.x-21, dh.y-10, 42, 20, 5); ctx.fill();
-    ctx.fillStyle='#1e293b'; rrc(ctx, dh.x-10, dh.y-7, 20, 14, 3); ctx.fill();
-    // 雙黃燈閃爍
-    if(Math.floor(now/140)%2===0){
-      ctx.fillStyle='#facc15';
-      ctx.beginPath();
-      ctx.arc(dh.x-20, dh.y-8, 3, 0, Math.PI*2); ctx.arc(dh.x-20, dh.y+8, 3, 0, Math.PI*2);
-      ctx.arc(dh.x+20, dh.y-8, 3, 0, Math.PI*2); ctx.arc(dh.x+20, dh.y+8, 3, 0, Math.PI*2);
-      ctx.fill();
+    // 依靠邊側自動對齊右行制車頭方向（side=1 下側車道朝右，side=-1 上側車道朝左；本地座標統一為車頭朝 +X、車道在 -Y）
+    ctx.translate(dh.x, dh.y);
+    if(dh.side < 0) ctx.rotate(Math.PI);
+
+    // 1. 落地陰影
+    ctx.fillStyle='rgba(0,0,0,0.42)';
+    rrc(ctx, -27, -11, 56, 26, 7); ctx.fill();
+
+    // 2. 四顆輪胎（微露於輪拱外緣）
+    ctx.fillStyle='#090d16';
+    rrc(ctx, -20, -14.5, 10, 3.5, 1.5); ctx.fill();
+    rrc(ctx,  10, -14.5, 10, 3.5, 1.5); ctx.fill();
+    rrc(ctx, -20,  11.0, 10, 3.5, 1.5); ctx.fill();
+    rrc(ctx,  10,  11.0, 10, 3.5, 1.5); ctx.fill();
+
+    // 3. 車身主體與立體外框
+    ctx.fillStyle=dh.color;
+    rrc(ctx, -27, -13, 54, 26, 7); ctx.fill();
+    ctx.strokeStyle='rgba(15,23,42,0.72)'; ctx.lineWidth=1.5;
+    rrc(ctx, -27, -13, 54, 26, 7); ctx.stroke();
+
+    // 引擎蓋微亮折線與車尾行李廂線條
+    ctx.fillStyle='rgba(255,255,255,0.22)';
+    rrc(ctx, 11, -10, 13, 20, 4); ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,0.12)';
+    rrc(ctx, -24, -10, 8, 20, 3); ctx.fill();
+
+    // 4. 前擋風玻璃、後擋風玻璃與車頂棚
+    ctx.fillStyle='#0f172a';
+    // 前擋（右側 +X）
+    ctx.beginPath();
+    ctx.moveTo(12, -10); ctx.lineTo(5, -9); ctx.lineTo(5, 9); ctx.lineTo(12, 10);
+    ctx.closePath(); ctx.fill();
+    // 後擋（左側 -X）
+    ctx.beginPath();
+    ctx.moveTo(-16, -9.5); ctx.lineTo(-10, -8.5); ctx.lineTo(-10, 8.5); ctx.lineTo(-16, 9.5);
+    ctx.closePath(); ctx.fill();
+    // 左右側窗深色玻璃條
+    ctx.fillRect(-10, -11, 15, 2.5);
+    ctx.fillRect(-10, 8.5, 15, 2.5);
+    // 玻璃反光斜線
+    ctx.strokeStyle='rgba(186,230,253,0.45)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(10.5, -7); ctx.lineTo(7, -1); ctx.stroke();
+
+    // 車頂板（略亮於車身）
+    ctx.fillStyle=dh.color;
+    rrc(ctx, -10, -8.5, 15, 17, 3); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.18)';
+    rrc(ctx, -9, -7.5, 13, 15, 2.5); ctx.fill();
+
+    // 5. 左右後照鏡
+    ctx.fillStyle=dh.color;
+    rrc(ctx, 7, -16, 4.5, 3.2, 1.2); ctx.fill();
+    rrc(ctx, 7,  12.8, 4.5, 3.2, 1.2); ctx.fill();
+
+    // 6. 頭燈（暖白）與尾燈（亮紅）
+    ctx.fillStyle='#fef9c3';
+    rrc(ctx, 24.5, -10.5, 2.8, 5, 1.2); ctx.fill();
+    rrc(ctx, 24.5,   5.5, 2.8, 5, 1.2); ctx.fill();
+    ctx.fillStyle='#ef4444';
+    rrc(ctx, -27.2, -10.5, 2.6, 5.2, 1.2); ctx.fill();
+    rrc(ctx, -27.2,   5.3, 2.6, 5.2, 1.2); ctx.fill();
+
+    // 7. 雙黃燈（四角獨立繪製避免連線，含柔和光暈）
+    if(Math.floor(now/160)%2===0){
+      const blinkPts=[[-25,-11],[-25,11],[25,-11],[25,11]];
+      for(const [bx,by] of blinkPts){
+        ctx.fillStyle='rgba(250,204,21,0.38)';
+        ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle='#fde047';
+        ctx.beginPath(); ctx.arc(bx, by, 2.6, 0, Math.PI*2); ctx.fill();
+      }
     }
-    if(dh.warnT > 0){
-      ctx.font='900 10.5px system-ui,sans-serif'; ctx.textAlign='center';
-      ctx.fillStyle='rgba(153,27,27,0.92)'; rrc(ctx, dh.x-42, dh.y-dh.side*26-9, 84, 17, 6); ctx.fill();
-      ctx.fillStyle='#fef08a'; ctx.fillText('⚠️ 小心開車門', dh.x, dh.y-dh.side*26+3);
-    } else if(dh.openT > 0){
-      // 彈開的車門往車道伸出
-      ctx.strokeStyle='#ef4444'; ctx.lineWidth=4; ctx.lineCap='round';
-      ctx.beginPath(); ctx.moveTo(dh.x+4, dh.y-dh.side*10); ctx.lineTo(dh.x-8, dh.y-dh.side*27); ctx.stroke();
-      ctx.fillStyle='rgba(239,68,68,0.28)';
-      ctx.beginPath(); ctx.arc(dh.x-2, dh.y-dh.side*18, 16, 0, Math.PI*2); ctx.fill();
+
+    // 8. 彈開的駕駛側車門（往車道 -Y 方向由 A 柱鉸鏈打開）
+    if(dh.openT > 0){
+      const openFrac = clamp((1.45 - dh.openT) / 0.16, 0.25, 1);
+      const doorAng = openFrac * 1.12; // 約 64 度
+      const hingeX = 8, hingeY = -12.5;
+      const doorLen = 19;
+
+      // 地面紅色危險扇區
+      ctx.fillStyle='rgba(239,68,68,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(hingeX, hingeY);
+      ctx.arc(hingeX, hingeY, doorLen+4, Math.PI, Math.PI+doorAng, false);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='rgba(248,113,113,0.85)'; ctx.lineWidth=1.8; ctx.setLineDash([4,3]);
+      ctx.beginPath();
+      ctx.arc(hingeX, hingeY, doorLen+4, Math.PI, Math.PI+doorAng, false);
+      ctx.stroke(); ctx.setLineDash([]);
+
+      // 實體車門面板（含內飾深色邊與外層車身漆色）
+      ctx.save();
+      ctx.translate(hingeX, hingeY);
+      ctx.rotate(doorAng);
+      ctx.fillStyle='rgba(0,0,0,0.32)';
+      rrc(ctx, -doorLen, -1, doorLen, 5, 2); ctx.fill();
+      ctx.fillStyle=dh.color;
+      rrc(ctx, -doorLen, -3.2, doorLen, 4.5, 1.8); ctx.fill();
+      ctx.strokeStyle='#ef4444'; ctx.lineWidth=1.4;
+      rrc(ctx, -doorLen, -3.2, doorLen, 4.5, 1.8); ctx.stroke();
+      ctx.restore();
     }
     ctx.restore();
+
+    // 警示膠囊標籤（保持正向文字不隨車體倒置）
+    if(dh.warnT > 0){
+      ctx.save();
+      const pulse = 0.85 + 0.15*Math.sin(now*0.02);
+      const wy = dh.y - dh.side*28;
+      ctx.font='900 10.5px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillStyle='rgba(127,29,29,'+(0.92*pulse)+')';
+      rrc(ctx, dh.x-44, wy-9, 88, 18, 7); ctx.fill();
+      ctx.strokeStyle='#facc15'; ctx.lineWidth=1.4;
+      rrc(ctx, dh.x-44, wy-9, 88, 18, 7); ctx.stroke();
+      ctx.fillStyle='#fef08a'; ctx.fillText('⚠️ 小心開車門', dh.x, wy+0.5);
+      ctx.restore();
+    }
   }
 
   // 3. 🛵 同業勁敵 AI「搶單王」＋ 💎 高薪搶手單目標信標
@@ -8799,43 +8957,120 @@ function drawWorld(now){
       }
 
       // 頂部 2.5D 女兒牆立體外框
-      ctx.fillStyle='rgba(255,255,255,0.22)';
-      ctx.fillRect(b.x,b.y,b.w,8);
-      ctx.fillRect(b.x,b.y,8,b.h);
-      ctx.fillStyle='rgba(0,0,0,0.40)';
-      ctx.fillRect(b.x,b.y+b.h-10,b.w,10);
-      ctx.fillRect(b.x+b.w-8,b.y,8,b.h);
+      ctx.fillStyle='rgba(255,255,255,0.20)';
+      ctx.fillRect(b.x,b.y,b.w,6);
+      ctx.fillRect(b.x,b.y,6,b.h);
+      ctx.fillStyle='rgba(0,0,0,0.42)';
+      ctx.fillRect(b.x,b.y+b.h-8,b.w,8);
+      ctx.fillRect(b.x+b.w-7,b.y,7,b.h);
 
-      // 頂樓加蓋鐵皮屋（僅都會/山城街景保留，古蹟與海灘景點改呈現原有地標特徵）
-      if(b.hasShed && (th==='jiufen'||th==='tamsui'||th==='gaomei')){
-        const sx=b.x+b.w*0.55, sy=b.y+22, sw=b.w*0.35, sh=b.h*0.32;
-        ctx.fillStyle='rgba(0,0,0,0.3)';
-        ctx.fillRect(sx+4,sy+4,sw,sh);
-        ctx.fillStyle=b.shedCol;
-        ctx.fillRect(sx,sy,sw,sh);
-        ctx.fillStyle='rgba(255,255,255,0.2)';
-        for(let lx=sx+6;lx<sx+sw-4;lx+=8) ctx.fillRect(lx,sy,2,sh);
+      // 分棟立體屋頂（連棟透天／商辦屋頂結構與深淺變化，消除大片扁平色塊感）
+      if(b.subRoofs && b.subRoofs.length){
+        for(const sr of b.subRoofs){
+          // 分棟投影
+          ctx.fillStyle='rgba(0,0,0,0.26)';
+          ctx.fillRect(sr.x+4, sr.y+5, sr.w, sr.h);
+          // 屋頂基面（以主色＋深淺疊層區分棟距）
+          ctx.fillStyle=b.hue;
+          ctx.fillRect(sr.x, sr.y, sr.w, sr.h);
+          ctx.fillStyle=sr.shade>=0 ? ('rgba(255,255,255,'+sr.shade.toFixed(3)+')') : ('rgba(0,0,0,'+(-sr.shade).toFixed(3)+')');
+          ctx.fillRect(sr.x, sr.y, sr.w, sr.h);
+
+          if(sr.style==='pitched'){
+            // 台灣老街／山城雙坡斜屋頂（亮暗兩坡＋中央屋脊線）
+            if(sr.ridgeH){
+              ctx.fillStyle='rgba(255,255,255,0.09)';
+              ctx.fillRect(sr.x+2, sr.y+2, sr.w-4, sr.h*0.5-2);
+              ctx.fillStyle='rgba(0,0,0,0.18)';
+              ctx.fillRect(sr.x+2, sr.y+sr.h*0.5, sr.w-4, sr.h*0.5-2);
+              ctx.fillStyle='rgba(254,215,170,0.38)';
+              ctx.fillRect(sr.x+3, sr.y+sr.h*0.5-1.5, sr.w-6, 3);
+            } else {
+              ctx.fillStyle='rgba(255,255,255,0.09)';
+              ctx.fillRect(sr.x+2, sr.y+2, sr.w*0.5-2, sr.h-4);
+              ctx.fillStyle='rgba(0,0,0,0.18)';
+              ctx.fillRect(sr.x+sr.w*0.5, sr.y+2, sr.w*0.5-2, sr.h-4);
+              ctx.fillStyle='rgba(254,215,170,0.38)';
+              ctx.fillRect(sr.x+sr.w*0.5-1.5, sr.y+3, 3, sr.h-6);
+            }
+          } else if(sr.style==='glass'){
+            // 現代都會採光玻璃帷幕頂棚
+            ctx.fillStyle='rgba(56,189,248,0.16)';
+            ctx.fillRect(sr.x+6, sr.y+6, sr.w-12, sr.h-12);
+            ctx.strokeStyle='rgba(125,211,252,0.35)'; ctx.lineWidth=1;
+            ctx.strokeRect(sr.x+6, sr.y+6, sr.w-12, sr.h-12);
+          } else if(sr.style==='penthouse'){
+            // 商辦機房突出層
+            const pw=sr.w*0.44, ph=sr.h*0.42;
+            const px=sr.x+sr.w*0.28, py=sr.y+sr.h*0.26;
+            ctx.fillStyle='rgba(0,0,0,0.32)'; ctx.fillRect(px+3, py+4, pw, ph);
+            ctx.fillStyle='rgba(255,255,255,0.12)'; ctx.fillRect(px, py, pw, ph);
+            ctx.strokeStyle='rgba(148,163,184,0.35)'; ctx.lineWidth=1; ctx.strokeRect(px, py, pw, ph);
+          }
+
+          // 內凹女兒牆邊框
+          ctx.strokeStyle='rgba(255,255,255,0.16)'; ctx.lineWidth=1.2;
+          ctx.beginPath(); ctx.moveTo(sr.x, sr.y+sr.h); ctx.lineTo(sr.x, sr.y); ctx.lineTo(sr.x+sr.w, sr.y); ctx.stroke();
+          ctx.strokeStyle='rgba(0,0,0,0.36)'; ctx.lineWidth=1.5;
+          ctx.beginPath(); ctx.moveTo(sr.x+sr.w, sr.y); ctx.lineTo(sr.x+sr.w, sr.y+sr.h); ctx.lineTo(sr.x, sr.y+sr.h); ctx.stroke();
+
+          // 採光天窗或暖光梯間小窗（符合俯視透視）
+          if(sr.hasSkylight && sr.w>54 && sr.h>46){
+            const skW=Math.min(26, sr.w*0.34), skH=Math.min(14, sr.h*0.24);
+            const skX=sr.x+8, skY=sr.y+sr.h-skH-8;
+            ctx.fillStyle='rgba(125,211,252,0.34)';
+            ctx.fillRect(skX, skY, skW, skH);
+            ctx.strokeStyle='rgba(224,242,254,0.55)'; ctx.lineWidth=1;
+            ctx.strokeRect(skX, skY, skW, skH);
+            ctx.beginPath(); ctx.moveTo(skX+skW*0.5, skY); ctx.lineTo(skX+skW*0.5, skY+skH); ctx.stroke();
+          } else if(sr.hasWarmRoom && sr.w>48 && sr.h>42){
+            // 頂樓梯間暖光透出
+            const rw=14, rh=10, rx=sr.x+sr.w-rw-8, ry=sr.y+sr.h-rh-8;
+            ctx.fillStyle='rgba(0,0,0,0.28)'; ctx.fillRect(rx+2, ry+2, rw, rh);
+            ctx.fillStyle=th==='xinyi'?'rgba(125,211,252,0.72)':'rgba(253,224,71,0.72)';
+            ctx.fillRect(rx, ry, rw, rh);
+            ctx.strokeStyle='#1e293b'; ctx.lineWidth=1.2; ctx.strokeRect(rx, ry, rw, rh);
+          }
+        }
       }
 
-      // 發光窗戶
-      for(const w of b.win){
-        ctx.fillStyle=th==='xinyi'?'rgba(125,211,252,0.88)':'rgba(254,240,138,0.9)';
-        ctx.fillRect(w[0],w[1],12,9);
-        ctx.fillStyle='#0f172a';
-        ctx.fillRect(w[0]+5,w[1],2,9);
-        ctx.fillRect(w[0],w[1]+4,12,2);
-      }
-
-      // 屋頂白鐵水塔（僅現代/山城/淡水街區顯示）
-      if(th==='jiufen'||th==='tamsui'){
-        ctx.fillStyle='rgba(0,0,0,0.35)';
-        ctx.beginPath(); ctx.arc(b.x+26,b.y+26,10,0,Math.PI*2); ctx.fill();
-        ctx.fillStyle='#94a3b8';
-        ctx.beginPath(); ctx.arc(b.x+24,b.y+24,9,0,Math.PI*2); ctx.fill();
-        ctx.fillStyle='#f1f5f9';
-        ctx.beginPath(); ctx.arc(b.x+22,b.y+22,7,0,Math.PI*2); ctx.fill();
-        ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.5;
-        ctx.beginPath(); ctx.arc(b.x+21,b.y+21,4,Math.PI*1.1,Math.PI*1.7); ctx.stroke();
+      // 屋頂台灣特色標配物件（不鏽鋼水塔 / 鐵皮加蓋 / 冷氣室外機 / 頂樓盆栽）
+      if(b.props && b.props.length){
+        for(const pr of b.props){
+          if(pr.type==='tank'){
+            ctx.fillStyle='rgba(0,0,0,0.36)';
+            ctx.beginPath(); ctx.arc(pr.x+2.5, pr.y+3, pr.r, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle='#94a3b8';
+            ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle='#e2e8f0';
+            ctx.beginPath(); ctx.arc(pr.x-1.2, pr.y-1.2, pr.r*0.72, 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.2;
+            ctx.beginPath(); ctx.arc(pr.x-1.5, pr.y-1.5, pr.r*0.42, Math.PI*1.05, Math.PI*1.75); ctx.stroke();
+          } else if(pr.type==='ac'){
+            for(let k=0;k<pr.count;k++){
+              const ax=pr.x+k*15, ay=pr.y;
+              ctx.fillStyle='rgba(0,0,0,0.32)'; ctx.fillRect(ax+2, ay+2, 12, 9);
+              ctx.fillStyle='#cbd5e1'; ctx.fillRect(ax, ay, 12, 9);
+              ctx.fillStyle='#334155'; ctx.beginPath(); ctx.arc(ax+4.5, ay+4.5, 3, 0, Math.PI*2); ctx.fill();
+              ctx.fillStyle='#64748b'; ctx.fillRect(ax+9, ay+1.5, 2, 6);
+            }
+          } else if(pr.type==='shed'){
+            ctx.fillStyle='rgba(0,0,0,0.35)';
+            ctx.fillRect(pr.x+3, pr.y+4, pr.w, pr.h);
+            ctx.fillStyle=pr.col;
+            ctx.fillRect(pr.x, pr.y, pr.w, pr.h);
+            ctx.fillStyle='rgba(255,255,255,0.22)';
+            for(let lx=pr.x+4;lx<pr.x+pr.w-3;lx+=6) ctx.fillRect(lx, pr.y, 1.8, pr.h);
+            ctx.strokeStyle='rgba(0,0,0,0.35)'; ctx.lineWidth=1; ctx.strokeRect(pr.x, pr.y, pr.w, pr.h);
+          } else if(pr.type==='garden'){
+            ctx.fillStyle='rgba(0,0,0,0.28)'; ctx.fillRect(pr.x+2, pr.y+2, 20, 9);
+            ctx.fillStyle='#78350f'; ctx.fillRect(pr.x, pr.y, 20, 9);
+            ctx.fillStyle='#15803d';
+            ctx.beginPath(); ctx.arc(pr.x+5, pr.y+4.5, 4.2, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle='#22c55e';
+            ctx.beginPath(); ctx.arc(pr.x+14, pr.y+4.5, 4.2, 0, Math.PI*2); ctx.fill();
+          }
+        }
       }
 
       // 信義摩天城專屬：中央「竹節發光跨年地標高塔」
@@ -8853,15 +9088,6 @@ function drawWorld(now){
         ctx.beginPath(); ctx.arc(tx,ty,8+Math.sin(now/160)*2.5,0,Math.PI*2); ctx.fill();
         ctx.fillStyle='#ffffff';
         ctx.beginPath(); ctx.arc(tx,ty,3.8,0,Math.PI*2); ctx.fill();
-      }
-
-      // 冷氣室外機（僅山城/河岸街區顯示）
-      if(th==='jiufen'||th==='tamsui'){
-        const acX=b.x+b.w-36, acY=b.y+20;
-        ctx.fillStyle='#cbd5e1';
-        ctx.fillRect(acX,acY,16,11);
-        ctx.fillStyle='#475569';
-        ctx.fillRect(acX+2,acY+2,7,7);
       }
     }else{
       // 綠化公園 / 海岸 / 濕地 / 櫻花林區
@@ -9014,6 +9240,37 @@ function drawWorld(now){
       ctx.fillStyle=pal.road;
     } else {
       ctx.fillRect(s.x-HALF+1,y0+1,HALF*2-2,y1-y0-2);
+    }
+  }
+
+  // 3.05 離屏預繪柏油細微顆粒貼圖＋台灣圓形鑄鐵人孔蓋（消除純色平面感，零每幀開銷）
+  if(!_asphaltPattern) _asphaltPattern = ctx.createPattern(_asphaltCanvas, 'repeat');
+  if(_asphaltPattern){
+    ctx.fillStyle = _asphaltPattern;
+    for(const s of H_SEGS){
+      if(s.y+HALF<cam.y||s.y-HALF>cam.y+H/ZOOM) continue;
+      ctx.fillRect(s.x0+1, s.y-HALF+1, s.x1-s.x0-2, HALF*2-2);
+    }
+    for(const s of V_SEGS){
+      if(th==='kaohsiung' && Math.abs(s.x-600)<30) continue;
+      if(s.x+HALF<cam.x||s.x-HALF>cam.x+W/ZOOM) continue;
+      for(const [y0,y1] of vSegRuns(s,true)){
+        ctx.fillRect(s.x-HALF+1, y0+1, HALF*2-2, y1-y0-2);
+      }
+    }
+  }
+  // 圓形鑄鐵人孔蓋（避開路口，點綴直道柏油路面）
+  for(const s of H_SEGS){
+    if(s.y+HALF<cam.y||s.y-HALF>cam.y+H/ZOOM) continue;
+    for(let mx=s.x0+115; mx<s.x1-115; mx+=290){
+      if(!inView(mx-14, s.y-HALF, 28, HALF*2)) continue;
+      if(V_SEGS.some(vs=>Math.abs(mx-vs.x)<HALF+40)) continue;
+      const my = s.y + (((mx/290)|0)%2===0 ? HALF*0.36 : -HALF*0.36);
+      ctx.fillStyle='rgba(15,23,42,0.52)';
+      ctx.beginPath(); ctx.arc(mx, my, 7.5, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(148,163,184,0.32)'; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.arc(mx, my, 6.2, 0, Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mx-4, my); ctx.lineTo(mx+4, my); ctx.moveTo(mx, my-4); ctx.lineTo(mx, my+4); ctx.stroke();
     }
   }
 
@@ -9860,42 +10117,92 @@ function drawStreetDecor(p, now){
     const active=p===tgt;
     const isShop=p.type==='shop';
 
-    // 騎樓陰影
-    ctx.fillStyle='rgba(0,0,0,0.38)';
-    rrc(ctx,p.x+4,p.y+6,p.w,p.h,10); ctx.fill();
+    // 1. 門口地面暖光暈染（讓店面像真實亮燈的街邊商家／騎樓）
+    ctx.save();
+    ctx.fillStyle = active
+      ? (order.stage==='pickup' ? 'rgba(251,191,36,0.22)' : 'rgba(52,211,153,0.22)')
+      : (isShop ? 'rgba(253,186,116,0.14)' : 'rgba(125,211,252,0.10)');
+    ctx.beginPath();
+    ctx.ellipse(p.door.x, p.door.y, p.axis==='h'?46:26, p.axis==='h'?24:46, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
 
-    // 店家(暖橘棕) / 顧客(冷青藍) 招牌底板
-    ctx.fillStyle=isShop?'#9a3412':'#1e3a5f';
-    if(active) ctx.fillStyle=order.stage==='pickup'?'#ea580c':'#059669';
-    rrc(ctx,p.x,p.y,p.w,p.h,10); ctx.fill();
+    // 2. 實體店面建築基座與落地陰影
+    ctx.fillStyle='rgba(0,0,0,0.44)';
+    rrc(ctx,p.x+4,p.y+6,p.w,p.h,8); ctx.fill();
 
-    // 招牌霓虹高亮外框
-    ctx.strokeStyle=active?(order.stage==='pickup'?'#fde047':'#6ee7b7'):(isShop?'rgba(251,146,60,0.6)':'rgba(56,189,248,0.55)');
-    ctx.lineWidth=active?3.5:1.5; ctx.stroke();
+    // 屋簷底層結構
+    ctx.fillStyle=isShop?'#451a03':'#0f172a';
+    rrc(ctx,p.x,p.y,p.w,p.h,8); ctx.fill();
 
-    // 遮雨棚橫條紋（台灣傳統紅白/綠白遮棚）
-    ctx.fillStyle='rgba(255,255,255,0.18)';
-    for(let ax=p.x+8;ax<p.x+p.w-8;ax+=16){
-      ctx.fillRect(ax,p.y+p.h-7,8,5);
+    // 3. 靠馬路側實體條紋遮雨棚（台灣傳統紅橘白 / 青藍白帆布雨棚）
+    const awH = 11;
+    const stripeA = active ? (order.stage==='pickup'?'#f97316':'#10b981') : (isShop?'#c2410c':'#0369a1');
+    const stripeB = isShop ? '#ffedd5' : '#e0f2fe';
+    if(p.axis==='h'){
+      const ay = (p.side==='top') ? (p.y + p.h - awH) : p.y;
+      ctx.save();
+      rrc(ctx, p.x+2, ay, p.w-4, awH, 3); ctx.clip();
+      for(let sx=p.x; sx<p.x+p.w; sx+=12){
+        ctx.fillStyle = ((Math.floor((sx-p.x)/12))%2===0) ? stripeA : stripeB;
+        ctx.fillRect(sx, ay, 12, awH);
+      }
+      // 雨棚立體陰影折線
+      ctx.fillStyle='rgba(0,0,0,0.24)';
+      ctx.fillRect(p.x, p.side==='top' ? ay+awH-3 : ay, p.w, 3);
+      ctx.restore();
+    } else {
+      const ax = (p.side==='left') ? (p.x + p.w - awH) : p.x;
+      ctx.save();
+      rrc(ctx, ax, p.y+2, awH, p.h-4, 3); ctx.clip();
+      for(let sy=p.y; sy<p.y+p.h; sy+=12){
+        ctx.fillStyle = ((Math.floor((sy-p.y)/12))%2===0) ? stripeA : stripeB;
+        ctx.fillRect(ax, sy, awH, 12);
+      }
+      ctx.fillStyle='rgba(0,0,0,0.24)';
+      ctx.fillRect(p.side==='left' ? ax+awH-3 : ax, p.y, 3, p.h);
+      ctx.restore();
     }
 
-    // 類別小標籤（店家 vs 顧客）
-    ctx.fillStyle=isShop?'rgba(251,146,60,0.92)':'rgba(56,189,248,0.92)';
-    rrc(ctx,p.x+6,p.y-10,48,17,6); ctx.fill();
-    ctx.fillStyle='#0f172a'; ctx.font='900 10px system-ui,sans-serif';
-    ctx.fillText(isShop?'🍳店家':'🏠顧客',p.x+30,p.y-1.5);
+    // 4. 立體發光燈箱招牌（略微內縮於建築屋頂上，去除大片扁平 UI 卡片感）
+    const sbX = p.x + (p.axis==='v' && p.side==='right' ? awH+2 : 4);
+    const sbY = p.y + (p.axis==='h' && p.side==='bottom' ? awH+2 : 4);
+    const sbW = p.w - (p.axis==='v' ? awH+6 : 8);
+    const sbH = p.h - (p.axis==='h' ? awH+6 : 8);
 
-    // 招牌字體與 Emoji（依名稱長度自動縮放字級，100% 絕不出框）
+    // 燈箱深色金屬外框＋內發光面板
+    ctx.fillStyle = active ? (order.stage==='pickup'?'#c2410c':'#047857') : (isShop?'#7c2d12':'#172554');
+    rrc(ctx, sbX, sbY, sbW, sbH, 6); ctx.fill();
+    // 上緣玻璃微光高光帶
+    ctx.fillStyle='rgba(255,255,255,0.12)';
+    rrc(ctx, sbX+2, sbY+2, sbW-4, Math.max(6, sbH*0.38), 4); ctx.fill();
+    // 霓虹外框
+    ctx.strokeStyle = active
+      ? (order.stage==='pickup'?'#fde047':'#6ee7b7')
+      : (isShop?'rgba(251,146,60,0.72)':'rgba(56,189,248,0.68)');
+    ctx.lineWidth = active ? 2.8 : 1.5;
+    rrc(ctx, sbX, sbY, sbW, sbH, 6); ctx.stroke();
+
+    // 精簡類別角標（貼合燈箱左上角，不浮出干擾街景）
+    const tagW = 34, tagH = 14;
+    ctx.fillStyle = isShop ? '#fb923c' : '#38bdf8';
+    rrc(ctx, sbX+3, sbY-7, tagW, tagH, 4); ctx.fill();
+    ctx.fillStyle = '#0f172a'; ctx.font = '900 9.5px system-ui,sans-serif';
+    ctx.fillText(isShop ? '店家' : '顧客', sbX+3+tagW/2, sbY+0.5);
+
+    // 招牌字體與 Emoji（依燈箱寬度自動縮放，加立體字陰影）
     const placeTxt = p.icon + ' ' + p.name;
-    let fs = 15;
+    let fs = 14;
     ctx.font = '900 ' + fs + 'px system-ui,sans-serif';
-    const maxW = p.w - 14;
+    const maxW = sbW - 12;
     while(fs > 9 && ctx.measureText(placeTxt).width > maxW){
       fs -= 1;
       ctx.font = '900 ' + fs + 'px system-ui,sans-serif';
     }
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillText(placeTxt, sbX + sbW / 2 + 1, sbY + sbH / 2 + 1.5);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(placeTxt, p.x + p.w / 2, p.y + p.h / 2 - 1);
+    ctx.fillText(placeTxt, sbX + sbW / 2, sbY + sbH / 2 + 0.5);
 
     // 外送臨停區（黃色虛線專用泊位，紅燈車陣淨空處）
     const bx = p.axis==='h' ? p.door.x-42 : (p.side==='left' ? p.roadCenter-HALF+2 : p.roadCenter+HALF-26);
@@ -12186,7 +12493,7 @@ function draw(now){
   ctx.fillStyle=(gameMode==='endless'&&(level||1)>=4)?cfg.sky:curMap.sky;
   ctx.fillRect(cam.x-20,cam.y-20,(W/ZOOM)+40,(H/ZOOM)+40);
 
-  // 夜晚與黃昏時的溫暖街燈光暈（使用預繪快取貼圖避免每幀建立放射漸層）
+  // 夜晚與黃昏時的溫暖街燈光暈（路口＋沿街路燈，使用預繪快取貼圖避免每幀建立放射漸層）
   if(curMap.lamp || (gameMode==='endless'&&cfg.lamp)){
     for(const inter of getIntersections()){
       const vx=inter.x, hy=inter.y;
@@ -12194,12 +12501,25 @@ function draw(now){
         ctx.drawImage(_lampGlowCanvas, vx-85, hy-85);
       }
     }
+    ctx.save();
+    ctx.globalAlpha = 0.65;
+    for(const s of H_SEGS){
+      if(s.y+HALF+60<cam.y||s.y-HALF-60>cam.y+H/ZOOM) continue;
+      for(let lx=s.x0+150; lx<s.x1-150; lx+=240){
+        if(!inView(lx-70, s.y-HALF-70, 140, HALF*2+140)) continue;
+        ctx.drawImage(_lampGlowCanvas, lx-55, s.y-HALF-55, 110, 110);
+        ctx.drawImage(_lampGlowCanvas, lx-55, s.y+HALF-55, 110, 110);
+      }
+    }
+    ctx.restore();
   }
 
   // 關卡特殊事件氛圍疊層
   drawStageEventOverlay(now);
 
   ctx.setTransform(DPR,0,0,DPR,0,0);
+  // 輕微電影感四周暗角（快取離屏漸層，不遮擋操作與介面）
+  if(W>0 && H>0) ctx.drawImage(getVignetteCanvas(W, H), 0, 0);
   if(G.state!=='title'&&G.state!=='story') drawHUD(now); else drawCharPreviews(now);
   if(G.state==='play') drawDeliveryPrompt();
 }
