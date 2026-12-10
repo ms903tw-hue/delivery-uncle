@@ -2606,7 +2606,8 @@ body {
     human_bad: "./assets/human_bad.webp",
     sneeze_ok: "./assets/sneeze_ok.webp",
     sneeze_bad: "./assets/sneeze_bad.webp",
-    disguise_reveal: "./assets/disguise_reveal.webp"
+    disguise_reveal: "./assets/disguise_reveal.webp",
+    allergy_icon: "./assets/allergy_icon.webp"
   };
 
   const loadingOverlay = document.getElementById("loading-overlay");
@@ -2628,7 +2629,7 @@ body {
     const iconAllergy = document.getElementById("icon-allergy");
     const iconBass = document.getElementById("icon-bass");
     const iconDisguise = document.getElementById("icon-disguise");
-    if (iconAllergy) iconAllergy.src = ART_SRC.sneeze;
+    if (iconAllergy) iconAllergy.src = ART_SRC.allergy_icon;
     if (iconBass) iconBass.src = ART_SRC.bass;
     if (iconDisguise) iconDisguise.src = ART_SRC.hungry;
   }
