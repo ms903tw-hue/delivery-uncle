@@ -2607,7 +2607,8 @@ body {
     sneeze_ok: "./assets/sneeze_ok.webp",
     sneeze_bad: "./assets/sneeze_bad.webp",
     disguise_reveal: "./assets/disguise_reveal.webp",
-    allergy_icon: "./assets/allergy_icon.webp"
+    allergy_icon: "./assets/allergy_icon.webp",
+    disguise_icon: "./assets/disguise_icon.webp"
   };
 
   const loadingOverlay = document.getElementById("loading-overlay");
@@ -2631,7 +2632,7 @@ body {
     const iconDisguise = document.getElementById("icon-disguise");
     if (iconAllergy) iconAllergy.src = ART_SRC.allergy_icon;
     if (iconBass) iconBass.src = ART_SRC.bass;
-    if (iconDisguise) iconDisguise.src = ART_SRC.hungry;
+    if (iconDisguise) iconDisguise.src = ART_SRC.disguise_icon;
   }
 
   function loadSingleArt(key, maxRetries) {
